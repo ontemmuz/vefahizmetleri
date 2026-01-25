@@ -1,51 +1,83 @@
-import { MapPin, Calendar, Phone, Baby, Heart } from "lucide-react";
+import { useEffect, useState } from "react";
+import { MapPin, Calendar, Phone, Baby, Heart, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
+import { supabase } from "@/integrations/supabase/client";
 
-// Mock data for workers
-const workers = [
-  {
-    id: 1,
-    name: "Ayşe Y*****",
-    category: "Çocuk bakımı",
-    city: "İstanbul",
-    birthDate: "14.05.1985",
-    image: null,
-  },
-  {
-    id: 2,
-    name: "Fatma K*****",
-    category: "Anne bakımı",
-    city: "Ankara",
-    birthDate: "22.03.1978",
-    image: null,
-  },
-  {
-    id: 3,
-    name: "Zeynep A*****",
-    category: "Çocuk bakımı",
-    city: "İzmir",
-    birthDate: "08.11.1990",
-    image: null,
-  },
-  {
-    id: 4,
-    name: "Hatice M*****",
-    category: "Baba bakımı",
-    city: "Bursa",
-    birthDate: "15.07.1982",
-    image: null,
-  },
-];
+type WorkType = "child_care" | "mother_care" | "father_care";
 
-const getCategoryIcon = (category: string) => {
-  if (category.toLowerCase().includes("çocuk")) return Baby;
+interface Worker {
+  id: string;
+  first_name: string;
+  last_name: string;
+  city: string;
+  birth_date: string;
+  work_types: WorkType[];
+  photo_url: string | null;
+}
+
+const workTypeLabels: Record<WorkType, string> = {
+  child_care: "Çocuk bakımı",
+  mother_care: "Anne bakımı",
+  father_care: "Baba bakımı",
+};
+
+const getCategoryIcon = (workTypes: WorkType[]) => {
+  if (workTypes.includes("child_care")) return Baby;
   return Heart;
 };
 
+const formatDate = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString("tr-TR");
+};
+
+const maskName = (lastName: string) => {
+  if (lastName.length <= 1) return lastName + "*****";
+  return lastName.charAt(0) + "*****";
+};
+
 const Workers = () => {
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchWorkers();
+  }, []);
+
+  const fetchWorkers = async () => {
+    try {
+      // Fetch approved and active applications
+      const { data, error } = await supabase
+        .from("applications")
+        .select("*")
+        .in("status", ["approved", "active"]);
+
+      if (error) {
+        console.error("Error fetching workers:", error);
+        return;
+      }
+
+      setWorkers(data || []);
+    } catch (error) {
+      console.error("Error:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 pt-28 pb-16 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -62,68 +94,78 @@ const Workers = () => {
         </div>
 
         {/* Workers Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {workers.map((worker) => {
-            const CategoryIcon = getCategoryIcon(worker.category);
-            return (
-              <Card
-                key={worker.id}
-                className="group overflow-hidden border-0 bg-card transition-all duration-300 hover:-translate-y-1"
-                style={{ boxShadow: "var(--card-shadow)" }}
-              >
-                {/* Image */}
-                <div className="aspect-square bg-muted relative overflow-hidden">
-                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-                    <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center">
-                      <span className="text-3xl font-bold text-primary">
-                        {worker.name.charAt(0)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all"
-                  >
-                    Detayları Görüntüle
-                  </Button>
-                </div>
-
-                <CardContent className="p-5">
-                  <h3 className="font-semibold text-lg text-foreground mb-3">
-                    {worker.name}
-                  </h3>
-
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <CategoryIcon className="w-4 h-4 text-primary" />
-                      <span>{worker.category}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      <span>{worker.city}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="w-4 h-4 text-primary" />
-                      <span>{worker.birthDate}</span>
-                    </div>
+        {workers.length > 0 ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {workers.map((worker) => {
+              const CategoryIcon = getCategoryIcon(worker.work_types);
+              const primaryWorkType = worker.work_types[0];
+              return (
+                <Card
+                  key={worker.id}
+                  className="group overflow-hidden border-0 bg-card transition-all duration-300 hover:-translate-y-1"
+                  style={{ boxShadow: "var(--card-shadow)" }}
+                >
+                  {/* Image */}
+                  <div className="aspect-square bg-muted relative overflow-hidden">
+                    {worker.photo_url ? (
+                      <img 
+                        src={worker.photo_url} 
+                        alt={`${worker.first_name}`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                        <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center">
+                          <span className="text-3xl font-bold text-primary">
+                            {worker.first_name.charAt(0)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all"
+                    >
+                      Detayları Görüntüle
+                    </Button>
                   </div>
 
-                  <Button className="w-full" variant="outline">
-                    <Phone className="w-4 h-4 mr-2" />
-                    İletişime Geç
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                  <CardContent className="p-5">
+                    <h3 className="font-semibold text-lg text-foreground mb-3">
+                      {worker.first_name} {maskName(worker.last_name)}
+                    </h3>
 
-        {/* Empty state hint */}
-        {workers.length === 0 && (
+                    <div className="space-y-2 mb-4">
+                      {primaryWorkType && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <CategoryIcon className="w-4 h-4 text-primary" />
+                          <span>{workTypeLabels[primaryWorkType]}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <MapPin className="w-4 h-4 text-primary" />
+                        <span>{worker.city}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Calendar className="w-4 h-4 text-primary" />
+                        <span>{formatDate(worker.birth_date)}</span>
+                      </div>
+                    </div>
+
+                    <Button className="w-full" variant="outline">
+                      <Phone className="w-4 h-4 mr-2" />
+                      İletişime Geç
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
           <div className="text-center py-16">
-            <p className="text-muted-foreground">Henüz kayıtlı çalışan bulunmamaktadır.</p>
+            <p className="text-muted-foreground">Henüz onaylanmış çalışan bulunmamaktadır.</p>
           </div>
         )}
       </div>

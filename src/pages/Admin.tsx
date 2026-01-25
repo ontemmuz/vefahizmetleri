@@ -1,0 +1,579 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  CheckCircle,
+  XCircle,
+  Trash2,
+  Edit,
+  Eye,
+  EyeOff,
+  Loader2,
+  Search,
+  LogOut,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import Navbar from "@/components/Navbar";
+import { supabase } from "@/integrations/supabase/client";
+
+type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
+type WorkType = "child_care" | "mother_care" | "father_care";
+
+interface Application {
+  id: string;
+  first_name: string;
+  last_name: string;
+  birth_date: string;
+  city: string;
+  phone: string;
+  work_types: WorkType[];
+  photo_url: string | null;
+  status: ApplicationStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+const statusLabels: Record<ApplicationStatus, string> = {
+  pending: "Beklemede",
+  approved: "Onaylandı",
+  rejected: "Reddedildi",
+  active: "Aktif",
+  inactive: "Pasif",
+};
+
+const statusColors: Record<ApplicationStatus, string> = {
+  pending: "bg-yellow-100 text-yellow-800",
+  approved: "bg-green-100 text-green-800",
+  rejected: "bg-red-100 text-red-800",
+  active: "bg-blue-100 text-blue-800",
+  inactive: "bg-gray-100 text-gray-800",
+};
+
+const workTypeLabels: Record<WorkType, string> = {
+  child_care: "Çocuk Bakımı",
+  mother_care: "Anne Bakımı",
+  father_care: "Baba Bakımı",
+};
+
+const Admin = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [editingApp, setEditingApp] = useState<Application | null>(null);
+  const [deletingApp, setDeletingApp] = useState<Application | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [editForm, setEditForm] = useState({
+    first_name: "",
+    last_name: "",
+    city: "",
+    phone: "",
+    work_types: {
+      child_care: false,
+      mother_care: false,
+      father_care: false,
+    },
+  });
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      setIsAuthenticated(true);
+      fetchApplications();
+    } else {
+      navigate("/login");
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate("/login");
+  };
+
+  const fetchApplications = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("applications")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setApplications(data || []);
+    } catch (error) {
+      console.error("Error fetching applications:", error);
+      toast({
+        title: "Hata",
+        description: "Başvurular yüklenirken bir hata oluştu.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateStatus = async (id: string, status: ApplicationStatus) => {
+    try {
+      const { error } = await supabase
+        .from("applications")
+        .update({ status })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      setApplications((prev) =>
+        prev.map((app) => (app.id === id ? { ...app, status } : app))
+      );
+
+      toast({
+        title: "Başarılı",
+        description: `Durum "${statusLabels[status]}" olarak güncellendi.`,
+      });
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast({
+        title: "Hata",
+        description: "Durum güncellenirken bir hata oluştu.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteApplication = async () => {
+    if (!deletingApp) return;
+
+    try {
+      const { error } = await supabase
+        .from("applications")
+        .delete()
+        .eq("id", deletingApp.id);
+
+      if (error) throw error;
+
+      setApplications((prev) => prev.filter((app) => app.id !== deletingApp.id));
+      setDeletingApp(null);
+
+      toast({
+        title: "Başarılı",
+        description: "Başvuru silindi.",
+      });
+    } catch (error) {
+      console.error("Error deleting application:", error);
+      toast({
+        title: "Hata",
+        description: "Başvuru silinirken bir hata oluştu.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const openEditDialog = (app: Application) => {
+    setEditingApp(app);
+    setEditForm({
+      first_name: app.first_name,
+      last_name: app.last_name,
+      city: app.city,
+      phone: app.phone,
+      work_types: {
+        child_care: app.work_types.includes("child_care"),
+        mother_care: app.work_types.includes("mother_care"),
+        father_care: app.work_types.includes("father_care"),
+      },
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editingApp) return;
+
+    try {
+      const selectedWorkTypes = (Object.entries(editForm.work_types)
+        .filter(([_, selected]) => selected)
+        .map(([type]) => type)) as WorkType[];
+
+      const { error } = await supabase
+        .from("applications")
+        .update({
+          first_name: editForm.first_name,
+          last_name: editForm.last_name,
+          city: editForm.city,
+          phone: editForm.phone,
+          work_types: selectedWorkTypes,
+        })
+        .eq("id", editingApp.id);
+
+      if (error) throw error;
+
+      setApplications((prev) =>
+        prev.map((app) =>
+          app.id === editingApp.id
+            ? {
+                ...app,
+                first_name: editForm.first_name,
+                last_name: editForm.last_name,
+                city: editForm.city,
+                phone: editForm.phone,
+                work_types: selectedWorkTypes,
+              }
+            : app
+        )
+      );
+
+      setEditingApp(null);
+      toast({
+        title: "Başarılı",
+        description: "Başvuru güncellendi.",
+      });
+    } catch (error) {
+      console.error("Error updating application:", error);
+      toast({
+        title: "Hata",
+        description: "Başvuru güncellenirken bir hata oluştu.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const filteredApplications = applications.filter(
+    (app) =>
+      app.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.phone.includes(searchTerm)
+  );
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString("tr-TR");
+  };
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <div className="container mx-auto px-4 pt-28 pb-16">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Yönetici Paneli</h1>
+            <p className="text-muted-foreground mt-1">
+              Başvuruları görüntüle ve yönet
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Ara..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9 w-64"
+              />
+            </div>
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="w-4 h-4 mr-2" />
+              Çıkış
+            </Button>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+          {[
+            { label: "Toplam", count: applications.length, color: "bg-primary" },
+            { label: "Beklemede", count: applications.filter((a) => a.status === "pending").length, color: "bg-yellow-500" },
+            { label: "Onaylı", count: applications.filter((a) => a.status === "approved").length, color: "bg-green-500" },
+            { label: "Aktif", count: applications.filter((a) => a.status === "active").length, color: "bg-blue-500" },
+            { label: "Pasif", count: applications.filter((a) => a.status === "inactive").length, color: "bg-gray-500" },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="bg-card rounded-xl p-4 border border-border"
+            >
+              <div className={`w-2 h-2 rounded-full ${stat.color} mb-2`} />
+              <p className="text-2xl font-bold text-foreground">{stat.count}</p>
+              <p className="text-sm text-muted-foreground">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Table */}
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <div className="bg-card rounded-xl border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Fotoğraf</TableHead>
+                  <TableHead>Ad Soyad</TableHead>
+                  <TableHead>Şehir</TableHead>
+                  <TableHead>Telefon</TableHead>
+                  <TableHead>Hizmet</TableHead>
+                  <TableHead>Durum</TableHead>
+                  <TableHead>Tarih</TableHead>
+                  <TableHead className="text-right">İşlemler</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredApplications.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      Başvuru bulunamadı.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredApplications.map((app) => (
+                    <TableRow key={app.id}>
+                      <TableCell>
+                        <div className="w-10 h-10 rounded-full bg-muted overflow-hidden">
+                          {app.photo_url ? (
+                            <img
+                              src={app.photo_url}
+                              alt={app.first_name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-sm font-medium text-muted-foreground">
+                              {app.first_name.charAt(0)}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {app.first_name} {app.last_name}
+                      </TableCell>
+                      <TableCell>{app.city}</TableCell>
+                      <TableCell>{app.phone}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {app.work_types.map((type) => (
+                            <Badge key={type} variant="secondary" className="text-xs">
+                              {workTypeLabels[type]}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={statusColors[app.status]}>
+                          {statusLabels[app.status]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {formatDate(app.created_at)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => updateStatus(app.id, "approved")}
+                            title="Onayla"
+                          >
+                            <CheckCircle className="w-4 h-4 text-green-600" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => updateStatus(app.id, "rejected")}
+                            title="Reddet"
+                          >
+                            <XCircle className="w-4 h-4 text-red-600" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() =>
+                              updateStatus(
+                                app.id,
+                                app.status === "active" ? "inactive" : "active"
+                              )
+                            }
+                            title={app.status === "active" ? "Pasife Al" : "Aktif Yap"}
+                          >
+                            {app.status === "active" ? (
+                              <EyeOff className="w-4 h-4 text-gray-600" />
+                            ) : (
+                              <Eye className="w-4 h-4 text-blue-600" />
+                            )}
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => openEditDialog(app)}
+                            title="Düzenle"
+                          >
+                            <Edit className="w-4 h-4 text-primary" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setDeletingApp(app)}
+                            title="Sil"
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingApp} onOpenChange={() => setEditingApp(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Başvuruyu Düzenle</DialogTitle>
+            <DialogDescription>
+              Başvuru bilgilerini güncelleyin.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-first-name">Ad</Label>
+                <Input
+                  id="edit-first-name"
+                  value={editForm.first_name}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, first_name: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-last-name">Soyad</Label>
+                <Input
+                  id="edit-last-name"
+                  value={editForm.last_name}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, last_name: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-city">Şehir</Label>
+              <Input
+                id="edit-city"
+                value={editForm.city}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, city: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-phone">Telefon</Label>
+              <Input
+                id="edit-phone"
+                value={editForm.phone}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, phone: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Hizmet Türleri</Label>
+              <div className="space-y-2">
+                {(["child_care", "mother_care", "father_care"] as WorkType[]).map(
+                  (type) => (
+                    <label
+                      key={type}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={editForm.work_types[type]}
+                        onCheckedChange={(checked) =>
+                          setEditForm({
+                            ...editForm,
+                            work_types: {
+                              ...editForm.work_types,
+                              [type]: !!checked,
+                            },
+                          })
+                        }
+                      />
+                      <span className="text-sm">{workTypeLabels[type]}</span>
+                    </label>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingApp(null)}>
+              İptal
+            </Button>
+            <Button onClick={saveEdit}>Kaydet</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deletingApp} onOpenChange={() => setDeletingApp(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Başvuruyu Sil</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bu başvuruyu silmek istediğinizden emin misiniz? Bu işlem geri
+              alınamaz.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={deleteApplication}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Sil
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+export default Admin;

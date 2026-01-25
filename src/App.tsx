@@ -7,6 +7,8 @@ import Index from "./pages/Index";
 import Apply from "./pages/Apply";
 import Workers from "./pages/Workers";
 import Contact from "./pages/Contact";
+import Admin from "./pages/Admin";
+import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +24,8 @@ const App = () => (
           <Route path="/apply" element={<Apply />} />
           <Route path="/workers" element={<Workers />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/login" element={<Login />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
