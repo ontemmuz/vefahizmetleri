@@ -14,7 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      applications: {
+        Row: {
+          birth_date: string
+          city: string
+          created_at: string
+          first_name: string
+          id: string
+          last_name: string
+          phone: string
+          photo_url: string | null
+          status: Database["public"]["Enums"]["application_status"]
+          updated_at: string
+          work_types: Database["public"]["Enums"]["work_type"][]
+        }
+        Insert: {
+          birth_date: string
+          city: string
+          created_at?: string
+          first_name: string
+          id?: string
+          last_name: string
+          phone: string
+          photo_url?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
+          work_types?: Database["public"]["Enums"]["work_type"][]
+        }
+        Update: {
+          birth_date?: string
+          city?: string
+          created_at?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          phone?: string
+          photo_url?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
+          work_types?: Database["public"]["Enums"]["work_type"][]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +64,13 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      application_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "active"
+        | "inactive"
+      work_type: "child_care" | "mother_care" | "father_care"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +197,15 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      application_status: [
+        "pending",
+        "approved",
+        "rejected",
+        "active",
+        "inactive",
+      ],
+      work_type: ["child_care", "mother_care", "father_care"],
+    },
   },
 } as const

@@ -11,6 +11,7 @@ const Navbar = () => {
     { href: "/", label: "Ana Sayfa" },
     { href: "/apply", label: "İş Arıyorum" },
     { href: "/workers", label: "Bakıcı Arıyorum" },
+    { href: "/admin", label: "Yönetici" },
     { href: "/contact", label: "İletişim" },
   ];
 
