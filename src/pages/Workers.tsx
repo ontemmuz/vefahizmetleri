@@ -98,7 +98,6 @@ const Workers = () => {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {workers.map((worker) => {
               const CategoryIcon = getCategoryIcon(worker.work_types);
-              const primaryWorkType = worker.work_types[0];
               return (
                 <Card
                   key={worker.id}
@@ -138,10 +137,16 @@ const Workers = () => {
                     </h3>
 
                     <div className="space-y-2 mb-4">
-                      {primaryWorkType && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <CategoryIcon className="w-4 h-4 text-primary" />
-                          <span>{workTypeLabels[primaryWorkType]}</span>
+                      {worker.work_types.length > 0 && (
+                        <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <CategoryIcon className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                          <div className="flex flex-wrap gap-1">
+                            {worker.work_types.map((type) => (
+                              <span key={type} className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
+                                {workTypeLabels[type]}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       )}
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
