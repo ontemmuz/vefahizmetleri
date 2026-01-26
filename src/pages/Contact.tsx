@@ -1,9 +1,10 @@
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { Mail, Phone, MapPin, Send, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { useState } from "react";
@@ -13,17 +14,51 @@ const Contact = () => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
     subject: "",
     message: "",
   });
+  const [isNotRobot, setIsNotRobot] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = "Ad Soyad zorunludur";
+    }
+
+    if (!formData.message.trim()) {
+      newErrors.message = "Mesaj zorunludur";
+    }
+
+    if (!isNotRobot) {
+      newErrors.robot = "Lütfen robot olmadığınızı onaylayın";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!validateForm()) {
+      toast({
+        title: "Hata",
+        description: "Lütfen zorunlu alanları doldurun.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     toast({
       title: "Mesajınız gönderildi!",
       description: "En kısa sürede size dönüş yapacağız.",
     });
-    setFormData({ name: "", email: "", subject: "", message: "" });
+    setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
+    setIsNotRobot(false);
+    setErrors({});
   };
 
   const contactInfo = [
@@ -93,14 +128,19 @@ const Contact = () => {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="name">Adınız</Label>
+                    <Label htmlFor="name">
+                      Adınız Soyadınız <span className="text-destructive">*</span>
+                    </Label>
                     <Input
                       id="name"
                       placeholder="Adınız Soyadınız"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      required
+                      className={errors.name ? "border-destructive" : ""}
                     />
+                    {errors.name && (
+                      <p className="text-xs text-destructive">{errors.name}</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="email">E-posta</Label>
@@ -110,31 +150,72 @@ const Contact = () => {
                       placeholder="ornek@email.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      required
+                    />
+                  </div>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Telefon Numarası</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="05XX XXX XX XX"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subject">Konu</Label>
+                    <Input
+                      id="subject"
+                      placeholder="Mesajınızın konusu"
+                      value={formData.subject}
+                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="subject">Konu</Label>
-                  <Input
-                    id="subject"
-                    placeholder="Mesajınızın konusu"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="message">Mesajınız</Label>
+                  <Label htmlFor="message">
+                    Mesajınız <span className="text-destructive">*</span>
+                  </Label>
                   <Textarea
                     id="message"
                     placeholder="Mesajınızı buraya yazın..."
                     rows={5}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    required
+                    className={errors.message ? "border-destructive" : ""}
                   />
+                  {errors.message && (
+                    <p className="text-xs text-destructive">{errors.message}</p>
+                  )}
                 </div>
+
+                {/* Robot Check */}
+                <div className="space-y-2">
+                  <div
+                    className={`flex items-center gap-3 p-4 rounded-lg border ${
+                      errors.robot ? "border-destructive bg-destructive/5" : "border-border bg-muted/50"
+                    }`}
+                  >
+                    <Checkbox
+                      id="robot-check"
+                      checked={isNotRobot}
+                      onCheckedChange={(checked) => setIsNotRobot(!!checked)}
+                    />
+                    <label
+                      htmlFor="robot-check"
+                      className="text-sm font-medium cursor-pointer flex items-center gap-2"
+                    >
+                      Ben robot değilim
+                      {isNotRobot && <Check className="w-4 h-4 text-primary" />}
+                    </label>
+                  </div>
+                  {errors.robot && (
+                    <p className="text-xs text-destructive">{errors.robot}</p>
+                  )}
+                </div>
+
                 <Button type="submit" size="lg" className="w-full md:w-auto">
                   <Send className="w-4 h-4 mr-2" />
                   Mesaj Gönder
