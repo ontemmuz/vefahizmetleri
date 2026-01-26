@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckCircle,
@@ -10,6 +10,8 @@ import {
   Loader2,
   Search,
   LogOut,
+  Upload,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,7 +106,12 @@ const Admin = () => {
       mother_care: false,
       father_care: false,
     },
+    photo_url: null as string | null,
   });
+  const [newPhoto, setNewPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     checkAuth();
@@ -213,16 +220,64 @@ const Admin = () => {
         mother_care: app.work_types.includes("mother_care"),
         father_care: app.work_types.includes("father_care"),
       },
+      photo_url: app.photo_url,
     });
+    setNewPhoto(null);
+    setPhotoPreview(null);
+  };
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setNewPhoto(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeNewPhoto = () => {
+    setNewPhoto(null);
+    setPhotoPreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const removeExistingPhoto = () => {
+    setEditForm({ ...editForm, photo_url: null });
   };
 
   const saveEdit = async () => {
     if (!editingApp) return;
 
     try {
+      setUploadingPhoto(true);
       const selectedWorkTypes = (Object.entries(editForm.work_types)
         .filter(([_, selected]) => selected)
         .map(([type]) => type)) as WorkType[];
+
+      let photoUrl = editForm.photo_url;
+
+      // Upload new photo if selected
+      if (newPhoto) {
+        const fileExt = newPhoto.name.split(".").pop();
+        const fileName = `${editingApp.id}-${Date.now()}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("profile-photos")
+          .upload(fileName, newPhoto, { upsert: true });
+
+        if (uploadError) throw uploadError;
+
+        const { data: urlData } = supabase.storage
+          .from("profile-photos")
+          .getPublicUrl(fileName);
+
+        photoUrl = urlData.publicUrl;
+      }
 
       const { error } = await supabase
         .from("applications")
@@ -232,6 +287,7 @@ const Admin = () => {
           city: editForm.city,
           phone: editForm.phone,
           work_types: selectedWorkTypes,
+          photo_url: photoUrl,
         })
         .eq("id", editingApp.id);
 
@@ -247,12 +303,15 @@ const Admin = () => {
                 city: editForm.city,
                 phone: editForm.phone,
                 work_types: selectedWorkTypes,
+                photo_url: photoUrl,
               }
             : app
         )
       );
 
       setEditingApp(null);
+      setNewPhoto(null);
+      setPhotoPreview(null);
       toast({
         title: "Başarılı",
         description: "Başvuru güncellendi.",
@@ -264,6 +323,8 @@ const Admin = () => {
         description: "Başvuru güncellenirken bir hata oluştu.",
         variant: "destructive",
       });
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
@@ -541,12 +602,86 @@ const Admin = () => {
                 )}
               </div>
             </div>
+            <div className="space-y-2">
+              <Label>Fotoğraf</Label>
+              <div className="flex items-start gap-4">
+                {/* Current/New Photo Preview */}
+                <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden relative shrink-0">
+                  {photoPreview ? (
+                    <>
+                      <img
+                        src={photoPreview}
+                        alt="Yeni fotoğraf"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={removeNewPhoto}
+                        className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </>
+                  ) : editForm.photo_url ? (
+                    <>
+                      <img
+                        src={editForm.photo_url}
+                        alt="Mevcut fotoğraf"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={removeExistingPhoto}
+                        className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                      <Upload className="w-6 h-6" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    className="hidden"
+                    id="edit-photo-input"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    Fotoğraf Değiştir
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    JPG, PNG veya WebP formatında
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingApp(null)}>
+            <Button variant="outline" onClick={() => setEditingApp(null)} disabled={uploadingPhoto}>
               İptal
             </Button>
-            <Button onClick={saveEdit}>Kaydet</Button>
+            <Button onClick={saveEdit} disabled={uploadingPhoto}>
+              {uploadingPhoto ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Kaydediliyor...
+                </>
+              ) : (
+                "Kaydet"
+              )}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
