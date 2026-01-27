@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,8 +13,8 @@ const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [loginForm, setLoginForm] = useState({ email: "", password: "" });
-  const [signupForm, setSignupForm] = useState({ email: "", password: "", confirmPassword: "" });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,8 +22,8 @@ const Login = () => {
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: loginForm.email,
-        password: loginForm.password,
+        email,
+        password,
       });
 
       if (error) throw error;
@@ -46,52 +45,31 @@ const Login = () => {
     }
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (signupForm.password !== signupForm.confirmPassword) {
-      toast({
-        title: "Hata",
-        description: "Şifreler eşleşmiyor.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (signupForm.password.length < 6) {
-      toast({
-        title: "Hata",
-        description: "Şifre en az 6 karakter olmalıdır.",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const handleCreateAdmin = async () => {
     setIsLoading(true);
-
     try {
       const { error } = await supabase.auth.signUp({
-        email: signupForm.email,
-        password: signupForm.password,
-        options: {
-          emailRedirectTo: window.location.origin,
-        },
+        email: "admin@siteniz.com",
+        password: "kerem1903",
       });
-
       if (error) throw error;
-
       toast({
-        title: "Kayıt başarılı",
-        description: "Hesabınız oluşturuldu. Giriş yapabilirsiniz.",
+        title: "Admin hesabı oluşturuldu",
+        description: "Şimdi giriş yapabilirsiniz.",
       });
-      navigate("/admin");
     } catch (error: any) {
-      console.error("Signup error:", error);
-      toast({
-        title: "Kayıt hatası",
-        description: error.message || "Kayıt olurken bir hata oluştu.",
-        variant: "destructive",
-      });
+      if (error.message?.includes("already registered")) {
+        toast({
+          title: "Hesap zaten mevcut",
+          description: "Bu email ile zaten bir hesap var. Giriş yapabilirsiniz.",
+        });
+      } else {
+        toast({
+          title: "Hata",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -114,130 +92,62 @@ const Login = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="login" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="login">Giriş Yap</TabsTrigger>
-                  <TabsTrigger value="signup">Kayıt Ol</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">E-posta</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="login-email"
-                          type="email"
-                          placeholder="admin@example.com"
-                          className="pl-9"
-                          value={loginForm.email}
-                          onChange={(e) =>
-                            setLoginForm({ ...loginForm, email: e.target.value })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">Şifre</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="login-password"
-                          type="password"
-                          placeholder="••••••••"
-                          className="pl-9"
-                          value={loginForm.password}
-                          onChange={(e) =>
-                            setLoginForm({ ...loginForm, password: e.target.value })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-                    <Button type="submit" className="w-full" disabled={isLoading}>
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Giriş yapılıyor...
-                        </>
-                      ) : (
-                        "Giriş Yap"
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
-
-                <TabsContent value="signup">
-                  <form onSubmit={handleSignup} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-email">E-posta</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="signup-email"
-                          type="email"
-                          placeholder="admin@example.com"
-                          className="pl-9"
-                          value={signupForm.email}
-                          onChange={(e) =>
-                            setSignupForm({ ...signupForm, email: e.target.value })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">Şifre</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="signup-password"
-                          type="password"
-                          placeholder="••••••••"
-                          className="pl-9"
-                          value={signupForm.password}
-                          onChange={(e) =>
-                            setSignupForm({ ...signupForm, password: e.target.value })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-confirm">Şifre Tekrar</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="signup-confirm"
-                          type="password"
-                          placeholder="••••••••"
-                          className="pl-9"
-                          value={signupForm.confirmPassword}
-                          onChange={(e) =>
-                            setSignupForm({
-                              ...signupForm,
-                              confirmPassword: e.target.value,
-                            })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-                    <Button type="submit" className="w-full" disabled={isLoading}>
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Kayıt yapılıyor...
-                        </>
-                      ) : (
-                        "Kayıt Ol"
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
-              </Tabs>
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">E-posta</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="admin@siteniz.com"
+                      className="pl-9"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Şifre</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      className="pl-9"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Giriş yapılıyor...
+                    </>
+                  ) : (
+                    "Giriş Yap"
+                  )}
+                </Button>
+              </form>
+              
+              <div className="mt-4 pt-4 border-t">
+                <p className="text-sm text-muted-foreground text-center mb-3">
+                  İlk kez mi giriş yapıyorsunuz?
+                </p>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={handleCreateAdmin}
+                  disabled={isLoading}
+                >
+                  Admin Hesabı Oluştur
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
