@@ -463,39 +463,48 @@ const Admin = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => updateStatus(app.id, "approved")}
-                            title="Onayla"
-                          >
-                            <CheckCircle className="w-4 h-4 text-green-600" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => updateStatus(app.id, "rejected")}
-                            title="Reddet"
-                          >
-                            <XCircle className="w-4 h-4 text-red-600" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() =>
-                              updateStatus(
-                                app.id,
-                                app.status === "active" ? "inactive" : "active"
-                              )
-                            }
-                            title={app.status === "active" ? "Pasife Al" : "Aktif Yap"}
-                          >
-                            {app.status === "active" ? (
-                              <EyeOff className="w-4 h-4 text-gray-600" />
-                            ) : (
-                              <Eye className="w-4 h-4 text-blue-600" />
-                            )}
-                          </Button>
+                          {/* Onay butonu: sadece pending durumundakiler için göster */}
+                          {app.status === "pending" && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => updateStatus(app.id, "approved")}
+                              title="Onayla"
+                            >
+                              <CheckCircle className="w-4 h-4 text-green-600" />
+                            </Button>
+                          )}
+                          {/* Reddet butonu: sadece pending durumundakiler için göster */}
+                          {app.status === "pending" && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => updateStatus(app.id, "rejected")}
+                              title="Reddet"
+                            >
+                              <XCircle className="w-4 h-4 text-red-600" />
+                            </Button>
+                          )}
+                          {/* Aktif/Pasif butonu: sadece onaylanmış başvurular için göster */}
+                          {(app.status === "approved" || app.status === "active" || app.status === "inactive") && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() =>
+                                updateStatus(
+                                  app.id,
+                                  app.status === "active" ? "inactive" : "active"
+                                )
+                              }
+                              title={app.status === "active" ? "Pasife Al" : "Aktif Yap"}
+                            >
+                              {app.status === "active" ? (
+                                <EyeOff className="w-4 h-4 text-gray-600" />
+                              ) : (
+                                <Eye className="w-4 h-4 text-blue-600" />
+                              )}
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
