@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { MapPin, Calendar, Phone, Baby, Heart, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { MapPin, Phone, Baby, Heart, Loader2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
@@ -32,9 +33,15 @@ const getCategoryIcon = (workTypes: WorkType[]) => {
   return Heart;
 };
 
-const formatDate = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString("tr-TR");
+const calculateAge = (birthDate: string) => {
+  const today = new Date();
+  const birth = new Date(birthDate);
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
 };
 
 const maskName = (lastName: string) => {
@@ -43,6 +50,7 @@ const maskName = (lastName: string) => {
 };
 
 const Workers = () => {
+  const navigate = useNavigate();
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -181,12 +189,12 @@ const Workers = () => {
                         <span>{worker.city}</span>
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Calendar className="w-4 h-4 text-primary" />
-                        <span>{formatDate(worker.birth_date)}</span>
+                        <User className="w-4 h-4 text-primary" />
+                        <span>{calculateAge(worker.birth_date)} yaşında</span>
                       </div>
                     </div>
 
-                    <Button className="w-full" variant="outline">
+                    <Button className="w-full" variant="outline" onClick={() => navigate("/contact")}>
                       <Phone className="w-4 h-4 mr-2" />
                       İletişime Geç
                     </Button>
