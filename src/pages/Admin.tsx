@@ -12,7 +12,9 @@ import {
   LogOut,
   Upload,
   X,
+  Download,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -371,6 +373,24 @@ const Admin = () => {
     return new Date(dateStr).toLocaleDateString("tr-TR");
   };
 
+  const exportToExcel = () => {
+    const exportData = applications.map((app) => ({
+      "Ad": app.first_name,
+      "Soyad": app.last_name,
+      "Doğum Tarihi": formatDate(app.birth_date),
+      "Şehir": app.city,
+      "Telefon": app.phone,
+      "Hizmet Türleri": app.work_types.map((t) => workTypeLabels[t]).join(", "),
+      "Durum": statusLabels[app.status],
+      "Başvuru Tarihi": formatDate(app.created_at),
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Başvurular");
+    XLSX.writeFile(workbook, "başvuru listesi.xlsx");
+  };
+
   if (authLoading || !isAdmin) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -392,7 +412,7 @@ const Admin = () => {
               Başvuruları görüntüle ve yönet
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-wrap">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -402,6 +422,10 @@ const Admin = () => {
                 className="pl-9 w-64"
               />
             </div>
+            <Button variant="outline" onClick={exportToExcel}>
+              <Download className="w-4 h-4 mr-2" />
+              Excel İndir
+            </Button>
             <Button variant="outline" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-2" />
               Çıkış
