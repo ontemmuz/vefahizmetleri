@@ -441,6 +441,7 @@ const Admin = () => {
                 <TableRow>
                   <TableHead>Fotoğraf</TableHead>
                   <TableHead>Ad Soyad</TableHead>
+                  <TableHead>Doğum Tarihi</TableHead>
                   <TableHead>Şehir</TableHead>
                   <TableHead>Telefon</TableHead>
                   <TableHead>Hizmet</TableHead>
@@ -452,7 +453,7 @@ const Admin = () => {
               <TableBody>
                 {filteredApplications.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                       Başvuru bulunamadı.
                     </TableCell>
                   </TableRow>
@@ -480,6 +481,7 @@ const Admin = () => {
                       <TableCell className="font-medium">
                         {app.first_name} {app.last_name}
                       </TableCell>
+                      <TableCell>{formatDate(app.birth_date)}</TableCell>
                       <TableCell>{app.city}</TableCell>
                       <TableCell>{app.phone}</TableCell>
                       <TableCell>
