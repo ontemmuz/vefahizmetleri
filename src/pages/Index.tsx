@@ -30,12 +30,11 @@ const Index = () => {
           <div className="text-center max-w-3xl mx-auto mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
               <Heart className="w-4 h-4" />
-              Türkiye'nin En Güvenilir Bakıcı Platformu
+              Güvenilir Bakım ve Temizlik Hizmetleri  Platformu
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight">Vefa Hizmetleri<span className="text-primary">Merkezi</span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight"><span className="text-primary">Merkezi</span>
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">Güvenilir bakım ve temizlik hizmetleri noktası.
-İhtiyacınıza uygun çözümü bugün bulun.<br className="hidden md:block" />
+            <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">Güvenilir bakım ve temizlik hizmetleri noktası. <br className="hidden md:block" />
               İhtiyacınıza uygun çözümü bugün bulun.
             </p>
           </div>
@@ -56,7 +55,7 @@ const Index = () => {
               Neden Vefa Hizmetleri?
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Aileleriniz için en iyi bakımı sağlamak önceliğimiz
+              Aileleriniz ve Mekanlarınız için en iyi hizmeti sağlamak önceliğimiz
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
