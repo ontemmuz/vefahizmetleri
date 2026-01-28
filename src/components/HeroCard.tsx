@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, LucideIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,16 +13,16 @@ interface HeroCardProps {
   variant?: "primary" | "secondary";
 }
 
-const HeroCard = ({
+const HeroCard = forwardRef<HTMLDivElement, HeroCardProps>(({
   icon: Icon,
   title,
   description,
   buttonText,
   to,
   variant = "primary",
-}: HeroCardProps) => {
+}, ref) => {
   return (
-    <Card className="group relative overflow-hidden border-0 bg-card transition-all duration-300 hover:-translate-y-1" style={{ boxShadow: 'var(--card-shadow)' }}>
+    <Card ref={ref} className="group relative overflow-hidden border-0 bg-card transition-all duration-300 hover:-translate-y-1" style={{ boxShadow: 'var(--card-shadow)' }}>
       <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
       <CardHeader className="pb-4">
         <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110 ${
@@ -37,15 +38,21 @@ const HeroCard = ({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Button asChild className="w-full group/btn" variant={variant === "primary" ? "default" : "outline"}>
-          <Link to={to} className="flex items-center justify-center gap-2">
+        <Button 
+          className="w-full group/btn" 
+          variant={variant === "primary" ? "default" : "outline"}
+          onClick={() => window.location.href = to}
+        >
+          <span className="flex items-center justify-center gap-2">
             {buttonText}
             <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
-          </Link>
+          </span>
         </Button>
       </CardContent>
     </Card>
   );
-};
+});
+
+HeroCard.displayName = "HeroCard";
 
 export default HeroCard;
