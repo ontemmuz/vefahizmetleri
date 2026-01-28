@@ -52,7 +52,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
-type WorkType = "child_care" | "mother_care" | "father_care";
+type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 
 interface Application {
   id: string;
@@ -88,6 +88,10 @@ const workTypeLabels: Record<WorkType, string> = {
   child_care: "Çocuk Bakımı",
   mother_care: "Anne Bakımı",
   father_care: "Baba Bakımı",
+  hospital_companion: "Hastane Refakatçisi",
+  apartment_cleaning: "Daire Temizliği",
+  office_cleaning: "Ofis Temizliği",
+  post_construction_cleaning: "İnşaat Sonrası Temizlik",
 };
 
 const Admin = () => {
@@ -109,6 +113,10 @@ const Admin = () => {
       child_care: false,
       mother_care: false,
       father_care: false,
+      hospital_companion: false,
+      apartment_cleaning: false,
+      office_cleaning: false,
+      post_construction_cleaning: false,
     },
     photo_url: null as string | null,
   });
@@ -252,6 +260,10 @@ const Admin = () => {
         child_care: app.work_types.includes("child_care"),
         mother_care: app.work_types.includes("mother_care"),
         father_care: app.work_types.includes("father_care"),
+        hospital_companion: app.work_types.includes("hospital_companion"),
+        apartment_cleaning: app.work_types.includes("apartment_cleaning"),
+        office_cleaning: app.work_types.includes("office_cleaning"),
+        post_construction_cleaning: app.work_types.includes("post_construction_cleaning"),
       },
       photo_url: app.photo_url,
     });
@@ -650,8 +662,8 @@ const Admin = () => {
             </div>
             <div className="space-y-2">
               <Label>Hizmet Türleri</Label>
-              <div className="space-y-2">
-                {(["child_care", "mother_care", "father_care"] as WorkType[]).map(
+              <div className="grid grid-cols-2 gap-2">
+                {(["child_care", "mother_care", "father_care", "hospital_companion", "apartment_cleaning", "office_cleaning", "post_construction_cleaning"] as WorkType[]).map(
                   (type) => (
                     <label
                       key={type}

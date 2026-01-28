@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 
-type WorkType = "child_care" | "mother_care" | "father_care";
+type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 
 interface Worker {
   id: string;
@@ -21,6 +21,10 @@ const workTypeLabels: Record<WorkType, string> = {
   child_care: "Çocuk bakımı",
   mother_care: "Anne bakımı",
   father_care: "Baba bakımı",
+  hospital_companion: "Hastane refakatçisi",
+  apartment_cleaning: "Daire temizliği",
+  office_cleaning: "Ofis temizliği",
+  post_construction_cleaning: "İnşaat sonrası temizlik",
 };
 
 const getCategoryIcon = (workTypes: WorkType[]) => {
