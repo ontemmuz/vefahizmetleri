@@ -15,8 +15,25 @@ import {
   Download,
   Filter,
   ChevronDown,
+  FileText,
 } from "lucide-react";
 import * as XLSX from "xlsx";
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  Table as DocxTable,
+  TableRow as DocxTableRow,
+  TableCell as DocxTableCell,
+  WidthType,
+  AlignmentType,
+  BorderStyle,
+  ImageRun,
+  HeadingLevel,
+  VerticalAlign,
+} from "docx";
+import { saveAs } from "file-saver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -462,6 +479,337 @@ const Admin = () => {
     XLSX.writeFile(workbook, "başvuru listesi.xlsx");
   };
 
+  const calculateAge = (birthDate: string) => {
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  const exportToWord = async () => {
+    try {
+      // Only export active workers
+      const activeWorkers = filteredApplications.filter((app) => app.status === "active");
+      
+      if (activeWorkers.length === 0) {
+        toast({
+          title: "Uyarı",
+          description: "Dışa aktarılacak aktif çalışan bulunamadı.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Fetch images for all workers with photos
+      const workerImages: Record<string, Uint8Array> = {};
+      
+      for (const worker of activeWorkers) {
+        const photoUrl = signedUrls[worker.id];
+        if (photoUrl) {
+          try {
+            const response = await fetch(photoUrl);
+            if (response.ok) {
+              const blob = await response.blob();
+              const arrayBuffer = await blob.arrayBuffer();
+              workerImages[worker.id] = new Uint8Array(arrayBuffer);
+            }
+          } catch (error) {
+            console.error("Error fetching image for worker:", worker.id, error);
+          }
+        }
+      }
+
+      const currentDate = new Date().toLocaleDateString("tr-TR");
+
+      // Create worker sections
+      const workerSections: Paragraph[] = [];
+
+      for (const worker of activeWorkers) {
+        const lastName = worker.last_name.charAt(0) + ".";
+        const age = calculateAge(worker.birth_date);
+        const services = worker.work_types.map((t) => workTypeLabels[t]);
+
+        // Add spacing before each worker
+        workerSections.push(
+          new Paragraph({
+            spacing: { before: 400, after: 200 },
+            border: {
+              bottom: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
+            },
+            children: [],
+          })
+        );
+
+        // Worker info with or without image
+        if (workerImages[worker.id]) {
+          // Create a table for layout with image
+          const workerTable = new DocxTable({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            borders: {
+              top: { style: BorderStyle.NONE },
+              bottom: { style: BorderStyle.NONE },
+              left: { style: BorderStyle.NONE },
+              right: { style: BorderStyle.NONE },
+              insideHorizontal: { style: BorderStyle.NONE },
+              insideVertical: { style: BorderStyle.NONE },
+            },
+            rows: [
+              new DocxTableRow({
+                children: [
+                  new DocxTableCell({
+                    width: { size: 25, type: WidthType.PERCENTAGE },
+                    verticalAlign: VerticalAlign.TOP,
+                    children: [
+                      new Paragraph({
+                        children: [
+                          new ImageRun({
+                            data: workerImages[worker.id],
+                            transformation: { width: 100, height: 100 },
+                            type: "jpg",
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  new DocxTableCell({
+                    width: { size: 75, type: WidthType.PERCENTAGE },
+                    verticalAlign: VerticalAlign.TOP,
+                    children: [
+                      new Paragraph({
+                        spacing: { after: 100 },
+                        children: [
+                          new TextRun({ text: "ADI SOYADI: ", bold: true, size: 24 }),
+                          new TextRun({ text: `${worker.first_name} ${lastName}`, size: 24 }),
+                        ],
+                      }),
+                      new Paragraph({
+                        spacing: { after: 100 },
+                        children: [
+                          new TextRun({ text: "YAŞ: ", bold: true, size: 24 }),
+                          new TextRun({ text: `${age}`, size: 24 }),
+                        ],
+                      }),
+                      new Paragraph({
+                        spacing: { after: 100 },
+                        children: [
+                          new TextRun({ text: "BÖLGE: ", bold: true, size: 24 }),
+                          new TextRun({ text: worker.city, size: 24 }),
+                        ],
+                      }),
+                      new Paragraph({
+                        spacing: { after: 50 },
+                        children: [
+                          new TextRun({ text: "HİZMET ALANLARI:", bold: true, size: 24 }),
+                        ],
+                      }),
+                      ...services.map(
+                        (service) =>
+                          new Paragraph({
+                            spacing: { after: 50 },
+                            bullet: { level: 0 },
+                            children: [new TextRun({ text: service, size: 22 })],
+                          })
+                      ),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          });
+
+          workerSections.push(
+            new Paragraph({
+              children: [],
+            })
+          );
+          // @ts-ignore - DocxTable is valid but TypeScript doesn't recognize it in array
+          workerSections.push(workerTable);
+        } else {
+          // Without image
+          workerSections.push(
+            new Paragraph({
+              spacing: { after: 100 },
+              children: [
+                new TextRun({ text: "ADI SOYADI: ", bold: true, size: 24 }),
+                new TextRun({ text: `${worker.first_name} ${lastName}`, size: 24 }),
+              ],
+            })
+          );
+          workerSections.push(
+            new Paragraph({
+              spacing: { after: 100 },
+              children: [
+                new TextRun({ text: "YAŞ: ", bold: true, size: 24 }),
+                new TextRun({ text: `${age}`, size: 24 }),
+              ],
+            })
+          );
+          workerSections.push(
+            new Paragraph({
+              spacing: { after: 100 },
+              children: [
+                new TextRun({ text: "BÖLGE: ", bold: true, size: 24 }),
+                new TextRun({ text: worker.city, size: 24 }),
+              ],
+            })
+          );
+          workerSections.push(
+            new Paragraph({
+              spacing: { after: 50 },
+              children: [
+                new TextRun({ text: "HİZMET ALANLARI:", bold: true, size: 24 }),
+              ],
+            })
+          );
+          services.forEach((service) => {
+            workerSections.push(
+              new Paragraph({
+                spacing: { after: 50 },
+                bullet: { level: 0 },
+                children: [new TextRun({ text: service, size: 22 })],
+              })
+            );
+          });
+        }
+      }
+
+      const doc = new Document({
+        sections: [
+          {
+            children: [
+              // Header
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 200 },
+                children: [
+                  new TextRun({
+                    text: "VEFA HİZMETLERİ",
+                    bold: true,
+                    size: 48,
+                    color: "2563EB",
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 100 },
+                children: [
+                  new TextRun({
+                    text: "ÇALIŞAN LİSTESİ",
+                    bold: true,
+                    size: 36,
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 400 },
+                children: [
+                  new TextRun({
+                    text: `Oluşturulma Tarihi: ${currentDate}`,
+                    size: 22,
+                    color: "666666",
+                  }),
+                ],
+              }),
+              // Divider
+              new Paragraph({
+                border: {
+                  bottom: { style: BorderStyle.SINGLE, size: 6, color: "2563EB" },
+                },
+                spacing: { after: 300 },
+                children: [],
+              }),
+              // Workers
+              ...workerSections,
+              // Footer divider
+              new Paragraph({
+                spacing: { before: 600 },
+                border: {
+                  bottom: { style: BorderStyle.SINGLE, size: 6, color: "2563EB" },
+                },
+                children: [],
+              }),
+              // Contact info
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 300, after: 100 },
+                children: [
+                  new TextRun({
+                    text: "İLETİŞİM",
+                    bold: true,
+                    size: 28,
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 50 },
+                children: [
+                  new TextRun({
+                    text: "Telefon: +90 (212) 123 45 67",
+                    size: 22,
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 50 },
+                children: [
+                  new TextRun({
+                    text: "E-posta: info@vefahizmetleri.com",
+                    size: 22,
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 50 },
+                children: [
+                  new TextRun({
+                    text: "Adres: İstanbul, Türkiye",
+                    size: 22,
+                  }),
+                ],
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 200 },
+                children: [
+                  new TextRun({
+                    text: "www.vefahizmetleri.com",
+                    bold: true,
+                    size: 24,
+                    color: "2563EB",
+                  }),
+                ],
+              }),
+            ],
+          },
+        ],
+      });
+
+      const blob = await Packer.toBlob(doc);
+      saveAs(blob, "Vefa Hizmetleri - Çalışan Listesi.docx");
+
+      toast({
+        title: "Başarılı",
+        description: `${activeWorkers.length} çalışan Word dosyası olarak indirildi.`,
+      });
+    } catch (error) {
+      console.error("Error exporting to Word:", error);
+      toast({
+        title: "Hata",
+        description: "Word dosyası oluşturulurken bir hata oluştu.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const clearAllFilters = () => {
     setCityFilter([]);
     setServiceFilter([]);
@@ -503,7 +851,11 @@ const Admin = () => {
             </div>
             <Button variant="outline" onClick={exportToExcel}>
               <Download className="w-4 h-4 mr-2" />
-              Excel İndir {hasActiveFilters && `(${filteredApplications.length})`}
+              Excel {hasActiveFilters && `(${filteredApplications.length})`}
+            </Button>
+            <Button variant="outline" onClick={exportToWord}>
+              <FileText className="w-4 h-4 mr-2" />
+              Word {hasActiveFilters && `(${filteredApplications.filter(a => a.status === "active").length})`}
             </Button>
             {hasActiveFilters && (
               <Button variant="outline" onClick={clearAllFilters}>
