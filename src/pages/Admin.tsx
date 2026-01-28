@@ -93,6 +93,7 @@ const Admin = () => {
   const { toast } = useToast();
   const { isAdmin, isLoading: authLoading } = useAdminCheck();
   const [applications, setApplications] = useState<Application[]>([]);
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [editingApp, setEditingApp] = useState<Application | null>(null);
@@ -125,6 +126,27 @@ const Admin = () => {
     navigate("/login");
   };
 
+  const getSignedUrl = async (photoUrl: string): Promise<string | null> => {
+    if (!photoUrl) return null;
+    
+    // Extract file path from the URL - handle both public URL and path formats
+    // URL format: https://xxx.supabase.co/storage/v1/object/public/profile-photos/filename.jpg
+    const match = photoUrl.match(/profile-photos\/([^?]+)/);
+    if (!match) return photoUrl;
+    
+    const filePath = match[1];
+    const { data, error } = await supabase.storage
+      .from("profile-photos")
+      .createSignedUrl(filePath, 3600); // 1 hour expiry
+    
+    if (error) {
+      console.error("Error creating signed URL:", error);
+      return null;
+    }
+    
+    return data.signedUrl;
+  };
+
   const fetchApplications = async () => {
     try {
       const { data, error } = await supabase
@@ -134,6 +156,22 @@ const Admin = () => {
 
       if (error) throw error;
       setApplications(data || []);
+      
+      // Fetch signed URLs for all photos
+      if (data) {
+        const urls: Record<string, string> = {};
+        await Promise.all(
+          data.map(async (app) => {
+            if (app.photo_url) {
+              const signedUrl = await getSignedUrl(app.photo_url);
+              if (signedUrl) {
+                urls[app.id] = signedUrl;
+              }
+            }
+          })
+        );
+        setSignedUrls(urls);
+      }
     } catch (error) {
       console.error("Error fetching applications:", error);
       toast({
@@ -423,11 +461,14 @@ const Admin = () => {
                     <TableRow key={app.id}>
                       <TableCell>
                         <div className="w-10 h-10 rounded-full bg-muted overflow-hidden">
-                          {app.photo_url ? (
+                          {(signedUrls[app.id] || app.photo_url) ? (
                             <img
-                              src={app.photo_url}
+                              src={signedUrls[app.id] || app.photo_url || ''}
                               alt={app.first_name}
                               className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'none';
+                              }}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-sm font-medium text-muted-foreground">
