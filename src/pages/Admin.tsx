@@ -80,6 +80,11 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 
+interface LanguageEntry {
+  language: string;
+  level: string;
+}
+
 interface Application {
   id: string;
   first_name: string;
@@ -92,6 +97,7 @@ interface Application {
   status: ApplicationStatus;
   created_at: string;
   updated_at: string;
+  languages: unknown;
 }
 
 const statusLabels: Record<ApplicationStatus, string> = {
@@ -135,6 +141,7 @@ const Admin = () => {
   const [cityFilter, setCityFilter] = useState<string[]>([]);
   const [serviceFilter, setServiceFilter] = useState<WorkType[]>([]);
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus[]>([]);
+  const [languageFilter, setLanguageFilter] = useState<string[]>([]);
   
   const [editForm, setEditForm] = useState({
     first_name: "",
@@ -161,6 +168,17 @@ const Admin = () => {
   const uniqueCities = useMemo(() => {
     const cities = [...new Set(applications.map((app) => app.city.trim()))];
     return cities.sort((a, b) => a.localeCompare(b, "tr"));
+  }, [applications]);
+
+  // Get unique languages from applications
+  const uniqueLanguages = useMemo(() => {
+    const langs = new Set<string>();
+    applications.forEach((app) => {
+      if (app.languages) {
+        (app.languages as LanguageEntry[]).forEach((l) => langs.add(l.language));
+      }
+    });
+    return [...langs].sort((a, b) => a.localeCompare(b, "tr"));
   }, [applications]);
 
   // Get all work types
@@ -452,9 +470,14 @@ const Admin = () => {
       const matchesStatus =
         statusFilter.length === 0 || statusFilter.includes(app.status);
 
-      return matchesSearch && matchesCity && matchesService && matchesStatus;
+      // Language filter
+      const matchesLanguage =
+        languageFilter.length === 0 ||
+        (app.languages && (app.languages as LanguageEntry[]).some((l) => languageFilter.includes(l.language)));
+
+      return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage;
     });
-  }, [applications, searchTerm, cityFilter, serviceFilter, statusFilter]);
+  }, [applications, searchTerm, cityFilter, serviceFilter, statusFilter, languageFilter]);
 
   const formatDate = (dateStr: string) => {
     return new Date(dateStr).toLocaleDateString("tr-TR");
@@ -469,6 +492,7 @@ const Admin = () => {
       "Şehir": app.city,
       "Telefon": app.phone,
       "Hizmet Türleri": app.work_types.map((t) => workTypeLabels[t]).join(", "),
+      "Dil Bilgisi": app.languages ? (app.languages as LanguageEntry[]).map((l) => `${l.language}-${l.level}`).join(", ") : "",
       "Durum": statusLabels[app.status],
       "Başvuru Tarihi": formatDate(app.created_at),
     }));
@@ -812,9 +836,10 @@ const Admin = () => {
     setCityFilter([]);
     setServiceFilter([]);
     setStatusFilter([]);
+    setLanguageFilter([]);
   };
 
-  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0;
+  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0;
 
   if (authLoading || !isAdmin) {
     return (
@@ -983,6 +1008,45 @@ const Admin = () => {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
+                          Dil
+                          <ChevronDown className="ml-1 h-4 w-4" />
+                          {languageFilter.length > 0 && (
+                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                              {languageFilter.length}
+                            </Badge>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-56 max-h-64 overflow-y-auto bg-popover">
+                        <DropdownMenuCheckboxItem
+                          checked={languageFilter.length === 0}
+                          onCheckedChange={() => setLanguageFilter([])}
+                        >
+                          Tümü
+                        </DropdownMenuCheckboxItem>
+                        <DropdownMenuSeparator />
+                        {uniqueLanguages.map((lang) => (
+                          <DropdownMenuCheckboxItem
+                            key={lang}
+                            checked={languageFilter.includes(lang)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setLanguageFilter([...languageFilter, lang]);
+                              } else {
+                                setLanguageFilter(languageFilter.filter((l) => l !== lang));
+                              }
+                            }}
+                          >
+                            {lang}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableHead>
+                  <TableHead>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
                           Durum
                           <ChevronDown className="ml-1 h-4 w-4" />
                           {statusFilter.length > 0 && (
@@ -1027,7 +1091,7 @@ const Admin = () => {
               <TableBody>
                 {filteredApplications.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       Başvuru bulunamadı.
                     </TableCell>
                   </TableRow>
@@ -1063,6 +1127,15 @@ const Admin = () => {
                           {app.work_types.map((type) => (
                             <Badge key={type} variant="secondary" className="text-xs">
                               {workTypeLabels[type]}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {app.languages && (app.languages as LanguageEntry[]).map((lang, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs">
+                              {lang.language}-{lang.level}
                             </Badge>
                           ))}
                         </div>

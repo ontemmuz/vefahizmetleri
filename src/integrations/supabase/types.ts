@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           first_name: string
           id: string
+          languages: Json | null
           last_name: string
           phone: string
           photo_url: string | null
@@ -34,6 +35,7 @@ export type Database = {
           created_at?: string
           first_name: string
           id?: string
+          languages?: Json | null
           last_name: string
           phone: string
           photo_url?: string | null
@@ -47,6 +49,7 @@ export type Database = {
           created_at?: string
           first_name?: string
           id?: string
+          languages?: Json | null
           last_name?: string
           phone?: string
           photo_url?: string | null

@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Phone, Baby, Heart, Loader2, User } from "lucide-react";
+import { MapPin, Phone, Baby, Heart, Loader2, User, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+
+interface LanguageEntry {
+  language: string;
+  level: string;
+}
 
 interface Worker {
   id: string;
@@ -16,6 +21,7 @@ interface Worker {
   birth_date: string;
   work_types: WorkType[];
   photo_url: string | null;
+  languages: unknown;
 }
 
 const workTypeLabels: Record<WorkType, string> = {
@@ -64,7 +70,7 @@ const Workers = () => {
       // Only select needed columns to prevent phone number exposure
       const { data, error } = await supabase
         .from("applications")
-        .select("id, first_name, last_name, city, birth_date, work_types, photo_url")
+        .select("id, first_name, last_name, city, birth_date, work_types, photo_url, languages")
         .eq("status", "active");
 
       if (error) {
@@ -192,6 +198,18 @@ const Workers = () => {
                         <User className="w-4 h-4 text-primary" />
                         <span>{calculateAge(worker.birth_date)} yaşında</span>
                       </div>
+                      {worker.languages && Array.isArray(worker.languages) && worker.languages.length > 0 && (
+                        <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <Globe className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                          <div className="flex flex-wrap gap-1">
+                            {(worker.languages as LanguageEntry[]).map((lang, idx) => (
+                              <span key={idx} className="bg-secondary/50 text-secondary-foreground px-2 py-0.5 rounded-full text-xs">
+                                {lang.language}-{lang.level}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <Button className="w-full" variant="outline" onClick={() => navigate("/contact")}>

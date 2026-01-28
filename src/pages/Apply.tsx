@@ -1,16 +1,34 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, User, Loader2 } from "lucide-react";
+import { Upload, User, Loader2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+
+interface LanguageEntry {
+  language: string;
+  level: string;
+}
+
+const LANGUAGES = [
+  "Türkçe", "İngilizce", "Almanca", "Fransızca", "İspanyolca", "İtalyanca", "Portekizce",
+  "Rusça", "Arapça", "Çince (Mandarin)", "Japonca", "Korece", "Felemenkçe (Hollandaca)",
+  "İsveççe", "Norveççe", "Danca", "Fince", "Lehçe (Polonya Dili)", "Çekçe", "Slovakça",
+  "Macarca", "Rumence", "Bulgarca", "Yunanca", "Sırpça", "Hırvatça", "Boşnakça",
+  "Arnavutça", "Ukraynaca", "Belarusça", "Estonca", "Letonca", "Litvanca", "Hintçe",
+  "Urduca", "Bengalce", "Pencapça", "Tamilce", "Telugu", "Marathi", "Endonezce",
+  "Malayca", "Tayca", "Vietnamca", "Filipince (Tagalog)", "Moğolca", "Nepalce"
+];
+
+const LANGUAGE_LEVELS = ["Az", "Orta", "İyi", "Çok İyi"];
 
 const Apply = () => {
   const navigate = useNavigate();
@@ -18,6 +36,9 @@ const Apply = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [languages, setLanguages] = useState<LanguageEntry[]>([]);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("");
+  const [selectedLevel, setSelectedLevel] = useState<string>("");
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -48,6 +69,43 @@ const Apply = () => {
         [type]: !prev.workTypes[type],
       },
     }));
+  };
+
+  const handleAddLanguage = () => {
+    if (!selectedLanguage || !selectedLevel) {
+      toast({
+        title: "Eksik bilgi",
+        description: "Lütfen dil ve seviye seçiniz.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (languages.length >= 10) {
+      toast({
+        title: "Maksimum dil sayısı",
+        description: "En fazla 10 dil ekleyebilirsiniz.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (languages.some(l => l.language === selectedLanguage)) {
+      toast({
+        title: "Dil zaten ekli",
+        description: "Bu dil zaten listenizde mevcut.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLanguages([...languages, { language: selectedLanguage, level: selectedLevel }]);
+    setSelectedLanguage("");
+    setSelectedLevel("");
+  };
+
+  const handleRemoveLanguage = (index: number) => {
+    setLanguages(languages.filter((_, i) => i !== index));
   };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -196,7 +254,7 @@ const Apply = () => {
       const sanitizedPhone = formData.phone.replace(/\D/g, '');
       const { error } = await supabase
         .from('applications')
-        .insert({
+        .insert([{
           first_name: formData.firstName.trim(),
           last_name: formData.lastName.trim(),
           birth_date: formData.birthDate,
@@ -204,8 +262,9 @@ const Apply = () => {
           phone: sanitizedPhone,
           work_types: selectedWorkTypes,
           photo_url: photoUrl,
-          status: 'pending',
-        });
+          status: 'pending' as const,
+          languages: JSON.parse(JSON.stringify(languages)),
+        }]);
 
       if (error) {
         console.error('Insert error:', error);
@@ -365,6 +424,69 @@ const Apply = () => {
                       </label>
                     ))}
                   </div>
+                </div>
+
+                {/* Language Skills */}
+                <div className="space-y-4">
+                  <Label>Yabancı Dil Bilgisi (En fazla 10)</Label>
+                  
+                  {/* Add Language Form */}
+                  <div className="flex flex-col md:flex-row gap-3">
+                    <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Dil seçiniz" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-64 bg-popover">
+                        {LANGUAGES.filter(l => !languages.some(lang => lang.language === l)).map((lang) => (
+                          <SelectItem key={lang} value={lang}>
+                            {lang}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={selectedLevel} onValueChange={setSelectedLevel}>
+                      <SelectTrigger className="w-full md:w-32">
+                        <SelectValue placeholder="Seviye" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        {LANGUAGE_LEVELS.map((level) => (
+                          <SelectItem key={level} value={level}>
+                            {level}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={handleAddLanguage}
+                      disabled={!selectedLanguage || !selectedLevel}
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Ekle
+                    </Button>
+                  </div>
+
+                  {/* Added Languages List */}
+                  {languages.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {languages.map((lang, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                        >
+                          <span>{lang.language} - {lang.level}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLanguage(index)}
+                            className="hover:text-destructive transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Submit Button */}
