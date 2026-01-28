@@ -160,7 +160,6 @@ const Admin = () => {
   // Get all statuses
   const allStatuses: ApplicationStatus[] = [
     "pending",
-    "approved",
     "rejected",
     "active",
     "inactive",
@@ -520,11 +519,10 @@ const Admin = () => {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
             { label: "Toplam", count: applications.length, color: "bg-primary" },
             { label: "Beklemede", count: applications.filter((a) => a.status === "pending").length, color: "bg-yellow-500" },
-            { label: "Onaylı", count: applications.filter((a) => a.status === "approved").length, color: "bg-green-500" },
             { label: "Aktif", count: applications.filter((a) => a.status === "active").length, color: "bg-blue-500" },
             { label: "Pasif", count: applications.filter((a) => a.status === "inactive").length, color: "bg-gray-500" },
           ].map((stat) => (
