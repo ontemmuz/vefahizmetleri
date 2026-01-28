@@ -22,8 +22,8 @@ const HeroCard = ({
 }: HeroCardProps) => {
   return (
     <Card className="group relative overflow-hidden border-0 bg-card transition-all duration-300 hover:-translate-y-1" style={{ boxShadow: 'var(--card-shadow)' }}>
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-      <CardHeader className="pb-4">
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+      <CardHeader className="relative z-10 pb-4">
         <div className={cn(
           "w-14 h-14 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110",
           variant === "primary" 
@@ -37,7 +37,7 @@ const HeroCard = ({
           {description}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="relative z-10">
         <a 
           href={to}
           className={cn(
