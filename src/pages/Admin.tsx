@@ -525,156 +525,154 @@ const Admin = () => {
 
       const currentDate = new Date().toLocaleDateString("tr-TR");
 
-      // Create worker sections
-      const workerSections: Paragraph[] = [];
-
-      for (const worker of activeWorkers) {
+      // Helper function to create worker cell content
+      const createWorkerCellContent = (worker: Application) => {
         const lastName = worker.last_name.charAt(0) + ".";
         const age = calculateAge(worker.birth_date);
         const services = worker.work_types.map((t) => workTypeLabels[t]);
+        const paragraphs: Paragraph[] = [];
 
-        // Add spacing before each worker
-        workerSections.push(
+        // Add photo if available
+        if (workerImages[worker.id]) {
+          paragraphs.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 150 },
+              children: [
+                new ImageRun({
+                  data: workerImages[worker.id],
+                  transformation: { width: 100, height: 100 },
+                  type: "jpg",
+                }),
+              ],
+            })
+          );
+        }
+
+        // Name
+        paragraphs.push(
           new Paragraph({
-            spacing: { before: 400, after: 200 },
-            border: {
-              bottom: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-            },
-            children: [],
+            spacing: { after: 80 },
+            children: [
+              new TextRun({ text: "ADI SOYADI: ", bold: true, size: 22 }),
+              new TextRun({ text: `${worker.first_name} ${lastName}`, size: 22 }),
+            ],
           })
         );
 
-        // Worker info with or without image
-        if (workerImages[worker.id]) {
-          // Create a table for layout with image
-          const workerTable = new DocxTable({
-            width: { size: 100, type: WidthType.PERCENTAGE },
-            borders: {
-              top: { style: BorderStyle.NONE },
-              bottom: { style: BorderStyle.NONE },
-              left: { style: BorderStyle.NONE },
-              right: { style: BorderStyle.NONE },
-              insideHorizontal: { style: BorderStyle.NONE },
-              insideVertical: { style: BorderStyle.NONE },
-            },
-            rows: [
-              new DocxTableRow({
-                children: [
-                  new DocxTableCell({
-                    width: { size: 25, type: WidthType.PERCENTAGE },
-                    verticalAlign: VerticalAlign.TOP,
-                    children: [
-                      new Paragraph({
-                        children: [
-                          new ImageRun({
-                            data: workerImages[worker.id],
-                            transformation: { width: 100, height: 100 },
-                            type: "jpg",
-                          }),
-                        ],
-                      }),
-                    ],
-                  }),
-                  new DocxTableCell({
-                    width: { size: 75, type: WidthType.PERCENTAGE },
-                    verticalAlign: VerticalAlign.TOP,
-                    children: [
-                      new Paragraph({
-                        spacing: { after: 100 },
-                        children: [
-                          new TextRun({ text: "ADI SOYADI: ", bold: true, size: 24 }),
-                          new TextRun({ text: `${worker.first_name} ${lastName}`, size: 24 }),
-                        ],
-                      }),
-                      new Paragraph({
-                        spacing: { after: 100 },
-                        children: [
-                          new TextRun({ text: "YAŞ: ", bold: true, size: 24 }),
-                          new TextRun({ text: `${age}`, size: 24 }),
-                        ],
-                      }),
-                      new Paragraph({
-                        spacing: { after: 100 },
-                        children: [
-                          new TextRun({ text: "BÖLGE: ", bold: true, size: 24 }),
-                          new TextRun({ text: worker.city, size: 24 }),
-                        ],
-                      }),
-                      new Paragraph({
-                        spacing: { after: 50 },
-                        children: [
-                          new TextRun({ text: "HİZMET ALANLARI:", bold: true, size: 24 }),
-                        ],
-                      }),
-                      ...services.map(
-                        (service) =>
-                          new Paragraph({
-                            spacing: { after: 50 },
-                            bullet: { level: 0 },
-                            children: [new TextRun({ text: service, size: 22 })],
-                          })
-                      ),
-                    ],
-                  }),
-                ],
-              }),
+        // Age
+        paragraphs.push(
+          new Paragraph({
+            spacing: { after: 80 },
+            children: [
+              new TextRun({ text: "YAŞ: ", bold: true, size: 22 }),
+              new TextRun({ text: `${age}`, size: 22 }),
             ],
-          });
+          })
+        );
 
+        // City
+        paragraphs.push(
+          new Paragraph({
+            spacing: { after: 80 },
+            children: [
+              new TextRun({ text: "BÖLGE: ", bold: true, size: 22 }),
+              new TextRun({ text: worker.city, size: 22 }),
+            ],
+          })
+        );
+
+        // Services header
+        paragraphs.push(
+          new Paragraph({
+            spacing: { after: 50 },
+            children: [
+              new TextRun({ text: "HİZMET ALANLARI:", bold: true, size: 22 }),
+            ],
+          })
+        );
+
+        // Service items
+        services.forEach((service) => {
+          paragraphs.push(
+            new Paragraph({
+              spacing: { after: 30 },
+              bullet: { level: 0 },
+              children: [new TextRun({ text: service, size: 20 })],
+            })
+          );
+        });
+
+        return paragraphs;
+      };
+
+      // Create worker sections with 2 workers per row
+      const workerSections: (Paragraph | DocxTable)[] = [];
+
+      // Process workers in pairs
+      for (let i = 0; i < activeWorkers.length; i += 2) {
+        const worker1 = activeWorkers[i];
+        const worker2 = activeWorkers[i + 1]; // May be undefined if odd number
+
+        const row = new DocxTableRow({
+          children: [
+            // First worker cell
+            new DocxTableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
+              margins: {
+                top: 150,
+                bottom: 150,
+                left: 100,
+                right: 100,
+              },
+              borders: {
+                top: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                bottom: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                left: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                right: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+              },
+              children: createWorkerCellContent(worker1),
+            }),
+            // Second worker cell (or empty)
+            new DocxTableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
+              margins: {
+                top: 150,
+                bottom: 150,
+                left: 100,
+                right: 100,
+              },
+              borders: {
+                top: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                bottom: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                left: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+                right: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
+              },
+              children: worker2 
+                ? createWorkerCellContent(worker2) 
+                : [new Paragraph({ children: [] })],
+            }),
+          ],
+        });
+
+        const workerPairTable = new DocxTable({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [row],
+        });
+
+        // Add spacing between rows
+        if (i > 0) {
           workerSections.push(
             new Paragraph({
+              spacing: { before: 200 },
               children: [],
             })
           );
-          // @ts-ignore - DocxTable is valid but TypeScript doesn't recognize it in array
-          workerSections.push(workerTable);
-        } else {
-          // Without image
-          workerSections.push(
-            new Paragraph({
-              spacing: { after: 100 },
-              children: [
-                new TextRun({ text: "ADI SOYADI: ", bold: true, size: 24 }),
-                new TextRun({ text: `${worker.first_name} ${lastName}`, size: 24 }),
-              ],
-            })
-          );
-          workerSections.push(
-            new Paragraph({
-              spacing: { after: 100 },
-              children: [
-                new TextRun({ text: "YAŞ: ", bold: true, size: 24 }),
-                new TextRun({ text: `${age}`, size: 24 }),
-              ],
-            })
-          );
-          workerSections.push(
-            new Paragraph({
-              spacing: { after: 100 },
-              children: [
-                new TextRun({ text: "BÖLGE: ", bold: true, size: 24 }),
-                new TextRun({ text: worker.city, size: 24 }),
-              ],
-            })
-          );
-          workerSections.push(
-            new Paragraph({
-              spacing: { after: 50 },
-              children: [
-                new TextRun({ text: "HİZMET ALANLARI:", bold: true, size: 24 }),
-              ],
-            })
-          );
-          services.forEach((service) => {
-            workerSections.push(
-              new Paragraph({
-                spacing: { after: 50 },
-                bullet: { level: 0 },
-                children: [new TextRun({ text: service, size: 22 })],
-              })
-            );
-          });
         }
+
+        workerSections.push(workerPairTable);
       }
 
       const doc = new Document({
