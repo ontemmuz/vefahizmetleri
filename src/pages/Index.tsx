@@ -43,7 +43,7 @@ const Index = () => {
           {/* CTA Cards */}
           <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
             <HeroCard icon={Briefcase} title="İş Arıyorum" description="Profilinizi oluşturun, deneyimlerinizi paylaşın ve size uygun iş fırsatlarını bekleyin." buttonText="Başvuru Oluştur" to="/apply" variant="primary" />
-            <HeroCard icon={Users} title="Bakıcı Arıyorum" description="Onaylanmış aday profillerini inceleyin ve ihtiyacınıza en uygun çalışanı hemen bulun." buttonText="İlanları İncele" to="/workers" variant="secondary" />
+            <HeroCard icon={Users} title="Eleman Arıyorum" description="Onaylanmış aday profillerini inceleyin ve ihtiyacınıza en uygun çalışanı hemen bulun." buttonText="İlanları İncele" to="/workers" variant="secondary" />
           </div>
         </div>
       </section>
