@@ -34,10 +34,12 @@ const Login = () => {
       });
       navigate("/admin");
     } catch (error: any) {
-      console.error("Login error:", error);
+      if (import.meta.env.DEV) {
+        console.error("Login error:", error);
+      }
       toast({
         title: "Giriş hatası",
-        description: error.message || "Giriş yapılırken bir hata oluştu.",
+        description: "E-posta veya şifre hatalı. Lütfen tekrar deneyin.",
         variant: "destructive",
       });
     } finally {
@@ -58,18 +60,14 @@ const Login = () => {
         description: "Şimdi giriş yapabilirsiniz.",
       });
     } catch (error: any) {
-      if (error.message?.includes("already registered")) {
-        toast({
-          title: "Hesap zaten mevcut",
-          description: "Bu email ile zaten bir hesap var. Giriş yapabilirsiniz.",
-        });
-      } else {
-        toast({
-          title: "Hata",
-          description: error.message,
-          variant: "destructive",
-        });
+      if (import.meta.env.DEV) {
+        console.error("Create admin error:", error);
       }
+      toast({
+        title: "İşlem tamamlanamadı",
+        description: "Hesap oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
