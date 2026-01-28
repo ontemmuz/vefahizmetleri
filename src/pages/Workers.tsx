@@ -49,9 +49,10 @@ const Workers = () => {
   const fetchWorkers = async () => {
     try {
       // Fetch active applications only (public can only see active)
+      // Only select needed columns to prevent phone number exposure
       const { data, error } = await supabase
         .from("applications")
-        .select("*")
+        .select("id, first_name, last_name, city, birth_date, work_types, photo_url")
         .eq("status", "active");
 
       if (error) {

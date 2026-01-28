@@ -58,8 +58,107 @@ const Apply = () => {
     }
   };
 
+  const validateForm = (): boolean => {
+    // Phone validation (10-11 digits only)
+    const phoneDigits = formData.phone.replace(/\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+      toast({
+        title: "Geçersiz telefon numarası",
+        description: "Telefon numarası 10-11 rakam olmalıdır.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Birth date validation (must be at least 16 years old)
+    const birthDate = new Date(formData.birthDate);
+    const minAge = new Date();
+    minAge.setFullYear(minAge.getFullYear() - 16);
+    if (birthDate > minAge) {
+      toast({
+        title: "Yaş sınırı",
+        description: "Başvuru yapabilmek için en az 16 yaşında olmalısınız.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Work type validation (at least one must be selected)
+    const selectedWorkTypes = Object.values(formData.workTypes).filter(Boolean);
+    if (selectedWorkTypes.length === 0) {
+      toast({
+        title: "Çalışma şekli seçilmedi",
+        description: "En az bir çalışma şekli seçmelisiniz.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Name length validation
+    if (formData.firstName.trim().length < 1 || formData.firstName.length > 100) {
+      toast({
+        title: "Geçersiz ad",
+        description: "Ad 1-100 karakter arasında olmalıdır.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    if (formData.lastName.trim().length < 1 || formData.lastName.length > 100) {
+      toast({
+        title: "Geçersiz soyad",
+        description: "Soyad 1-100 karakter arasında olmalıdır.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // City validation
+    if (formData.city.trim().length < 1 || formData.city.length > 100) {
+      toast({
+        title: "Geçersiz şehir",
+        description: "Şehir 1-100 karakter arasında olmalıdır.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    return true;
+  };
+
+  const validatePhoto = (): boolean => {
+    if (photoFile) {
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (photoFile.size > maxSize) {
+        toast({
+          title: "Dosya çok büyük",
+          description: "Fotoğraf 5MB'dan küçük olmalıdır.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(photoFile.type)) {
+        toast({
+          title: "Geçersiz dosya türü",
+          description: "Sadece JPG, PNG veya WebP formatı kabul edilir.",
+          variant: "destructive",
+        });
+        return false;
+      }
+    }
+    return true;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate form first
+    if (!validateForm() || !validatePhoto()) {
+      return;
+    }
+    
     setIsSubmitting(true);
 
     try {
@@ -89,15 +188,16 @@ const Apply = () => {
         .filter(([_, selected]) => selected)
         .map(([type]) => type)) as WorkType[];
 
-      // Insert application
+      // Insert application with sanitized phone (digits only)
+      const sanitizedPhone = formData.phone.replace(/\D/g, '');
       const { error } = await supabase
         .from('applications')
         .insert({
-          first_name: formData.firstName,
-          last_name: formData.lastName,
+          first_name: formData.firstName.trim(),
+          last_name: formData.lastName.trim(),
           birth_date: formData.birthDate,
-          city: formData.city,
-          phone: formData.phone,
+          city: formData.city.trim(),
+          phone: sanitizedPhone,
           work_types: selectedWorkTypes,
           photo_url: photoUrl,
           status: 'pending',
