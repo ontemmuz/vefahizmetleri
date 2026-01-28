@@ -465,8 +465,8 @@ const Admin = () => {
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => updateStatus(app.id, "approved")}
-                              title="Onayla"
+                              onClick={() => updateStatus(app.id, "active")}
+                              title="Onayla ve Aktif Yap"
                             >
                               <CheckCircle className="w-4 h-4 text-green-600" />
                             </Button>
