@@ -98,7 +98,14 @@ export type Database = {
         | "rejected"
         | "active"
         | "inactive"
-      work_type: "child_care" | "mother_care" | "father_care"
+      work_type:
+        | "child_care"
+        | "mother_care"
+        | "father_care"
+        | "hospital_companion"
+        | "apartment_cleaning"
+        | "office_cleaning"
+        | "post_construction_cleaning"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -234,7 +241,15 @@ export const Constants = {
         "active",
         "inactive",
       ],
-      work_type: ["child_care", "mother_care", "father_care"],
+      work_type: [
+        "child_care",
+        "mother_care",
+        "father_care",
+        "hospital_companion",
+        "apartment_cleaning",
+        "office_cleaning",
+        "post_construction_cleaning",
+      ],
     },
   },
 } as const

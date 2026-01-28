@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 
-type WorkType = "child_care" | "mother_care" | "father_care";
+type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 
 const Apply = () => {
   const navigate = useNavigate();
@@ -28,6 +28,10 @@ const Apply = () => {
       child_care: false,
       mother_care: false,
       father_care: false,
+      hospital_companion: false,
+      apartment_cleaning: false,
+      office_cleaning: false,
+      post_construction_cleaning: false,
     },
   });
 
@@ -339,15 +343,19 @@ const Apply = () => {
                 {/* Work Types */}
                 <div className="space-y-4">
                   <Label>Çalışma Şekli (Birden fazla seçebilirsiniz)</Label>
-                  <div className="grid gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     {[
                       { id: "child_care" as WorkType, label: "Çocuk Bakımı" },
                       { id: "mother_care" as WorkType, label: "Anne Bakımı" },
                       { id: "father_care" as WorkType, label: "Baba Bakımı" },
+                      { id: "hospital_companion" as WorkType, label: "Hastane Refakatçisi" },
+                      { id: "apartment_cleaning" as WorkType, label: "Daire Temizliği" },
+                      { id: "office_cleaning" as WorkType, label: "Ofis Temizliği" },
+                      { id: "post_construction_cleaning" as WorkType, label: "İnşaat Sonrası Temizlik" },
                     ].map((type) => (
                       <label
                         key={type.id}
-                        className="flex items-center gap-3 p-4 rounded-xl border border-border bg-background hover:border-primary/50 cursor-pointer transition-colors"
+                        className="flex items-center gap-3 p-3 rounded-xl border border-border bg-background hover:border-primary/50 cursor-pointer transition-colors"
                       >
                         <Checkbox
                           checked={formData.workTypes[type.id]}
