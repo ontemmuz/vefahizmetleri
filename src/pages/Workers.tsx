@@ -48,18 +48,40 @@ const Workers = () => {
 
   const fetchWorkers = async () => {
     try {
-      // Fetch approved and active applications
+      // Fetch active applications only (public can only see active)
       const { data, error } = await supabase
         .from("applications")
         .select("*")
-        .in("status", ["approved", "active"]);
+        .eq("status", "active");
 
       if (error) {
         console.error("Error fetching workers:", error);
         return;
       }
 
-      setWorkers(data || []);
+      // Get signed URLs for photos since bucket is now private
+      const workersWithPhotos = await Promise.all(
+        (data || []).map(async (worker) => {
+          if (worker.photo_url) {
+            // Extract the file path from the URL
+            const urlParts = worker.photo_url.split('/profile-photos/');
+            if (urlParts.length > 1) {
+              const filePath = urlParts[1];
+              const { data: signedData } = await supabase.storage
+                .from("profile-photos")
+                .createSignedUrl(filePath, 3600); // 1 hour expiry
+              
+              return {
+                ...worker,
+                photo_url: signedData?.signedUrl || null
+              };
+            }
+          }
+          return worker;
+        })
+      );
+
+      setWorkers(workersWithPhotos);
     } catch (error) {
       console.error("Error:", error);
     } finally {

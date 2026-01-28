@@ -47,6 +47,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
 type WorkType = "child_care" | "mother_care" | "father_care";
@@ -90,12 +91,12 @@ const workTypeLabels: Record<WorkType, string> = {
 const Admin = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { isAdmin, isLoading: authLoading } = useAdminCheck();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [deletingApp, setDeletingApp] = useState<Application | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [editForm, setEditForm] = useState({
     first_name: "",
     last_name: "",
@@ -114,18 +115,10 @@ const Admin = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) {
-      setIsAuthenticated(true);
+    if (isAdmin) {
       fetchApplications();
-    } else {
-      navigate("/login");
     }
-  };
+  }, [isAdmin]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -340,8 +333,12 @@ const Admin = () => {
     return new Date(dateStr).toLocaleDateString("tr-TR");
   };
 
-  if (!isAuthenticated) {
-    return null;
+  if (authLoading || !isAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
   }
 
   return (
