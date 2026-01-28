@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { useState } from "react";
+import { contactFormSchema } from "@/lib/validation";
 
 const Contact = () => {
   const { toast } = useToast();
@@ -24,12 +25,14 @@ const Contact = () => {
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.name.trim()) {
-      newErrors.name = "Ad Soyad zorunludur";
-    }
-
-    if (!formData.message.trim()) {
-      newErrors.message = "Mesaj zorunludur";
+    // Use zod schema for validation
+    const result = contactFormSchema.safeParse(formData);
+    
+    if (!result.success) {
+      result.error.errors.forEach((err) => {
+        const field = err.path[0] as string;
+        newErrors[field] = err.message;
+      });
     }
 
     if (!isNotRobot) {
