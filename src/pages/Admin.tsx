@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckCircle,
@@ -13,6 +13,8 @@ import {
   Upload,
   X,
   Download,
+  Filter,
+  ChevronDown,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
@@ -104,6 +113,12 @@ const Admin = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [deletingApp, setDeletingApp] = useState<Application | null>(null);
+  
+  // Column filters
+  const [cityFilter, setCityFilter] = useState<string[]>([]);
+  const [serviceFilter, setServiceFilter] = useState<WorkType[]>([]);
+  const [statusFilter, setStatusFilter] = useState<ApplicationStatus[]>([]);
+  
   const [editForm, setEditForm] = useState({
     first_name: "",
     last_name: "",
@@ -124,6 +139,32 @@ const Admin = () => {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Get unique cities from applications
+  const uniqueCities = useMemo(() => {
+    const cities = [...new Set(applications.map((app) => app.city.trim()))];
+    return cities.sort((a, b) => a.localeCompare(b, "tr"));
+  }, [applications]);
+
+  // Get all work types
+  const allWorkTypes: WorkType[] = [
+    "child_care",
+    "mother_care",
+    "father_care",
+    "hospital_companion",
+    "apartment_cleaning",
+    "office_cleaning",
+    "post_construction_cleaning",
+  ];
+
+  // Get all statuses
+  const allStatuses: ApplicationStatus[] = [
+    "pending",
+    "approved",
+    "rejected",
+    "active",
+    "inactive",
+  ];
 
   useEffect(() => {
     if (isAdmin) {
@@ -373,20 +414,39 @@ const Admin = () => {
     }
   };
 
-  const filteredApplications = applications.filter(
-    (app) =>
-      app.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.phone.includes(searchTerm)
-  );
+  const filteredApplications = useMemo(() => {
+    return applications.filter((app) => {
+      // Text search filter
+      const matchesSearch =
+        app.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        app.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        app.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        app.phone.includes(searchTerm);
+
+      // City filter
+      const matchesCity =
+        cityFilter.length === 0 || cityFilter.includes(app.city.trim());
+
+      // Service filter (any match)
+      const matchesService =
+        serviceFilter.length === 0 ||
+        app.work_types.some((type) => serviceFilter.includes(type));
+
+      // Status filter
+      const matchesStatus =
+        statusFilter.length === 0 || statusFilter.includes(app.status);
+
+      return matchesSearch && matchesCity && matchesService && matchesStatus;
+    });
+  }, [applications, searchTerm, cityFilter, serviceFilter, statusFilter]);
 
   const formatDate = (dateStr: string) => {
     return new Date(dateStr).toLocaleDateString("tr-TR");
   };
 
   const exportToExcel = () => {
-    const exportData = applications.map((app) => ({
+    // Export filtered data, not all applications
+    const exportData = filteredApplications.map((app) => ({
       "Ad": app.first_name,
       "Soyad": app.last_name,
       "Doğum Tarihi": formatDate(app.birth_date),
@@ -402,6 +462,14 @@ const Admin = () => {
     XLSX.utils.book_append_sheet(workbook, worksheet, "Başvurular");
     XLSX.writeFile(workbook, "başvuru listesi.xlsx");
   };
+
+  const clearAllFilters = () => {
+    setCityFilter([]);
+    setServiceFilter([]);
+    setStatusFilter([]);
+  };
+
+  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0;
 
   if (authLoading || !isAdmin) {
     return (
@@ -436,8 +504,14 @@ const Admin = () => {
             </div>
             <Button variant="outline" onClick={exportToExcel}>
               <Download className="w-4 h-4 mr-2" />
-              Excel İndir
+              Excel İndir {hasActiveFilters && `(${filteredApplications.length})`}
             </Button>
+            {hasActiveFilters && (
+              <Button variant="outline" onClick={clearAllFilters}>
+                <X className="w-4 h-4 mr-2" />
+                Filtreleri Temizle
+              </Button>
+            )}
             <Button variant="outline" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-2" />
               Çıkış
@@ -478,10 +552,126 @@ const Admin = () => {
                   <TableHead>Fotoğraf</TableHead>
                   <TableHead>Ad Soyad</TableHead>
                   <TableHead>Doğum Tarihi</TableHead>
-                  <TableHead>Şehir</TableHead>
+                  <TableHead>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
+                          Şehir
+                          <ChevronDown className="ml-1 h-4 w-4" />
+                          {cityFilter.length > 0 && (
+                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                              {cityFilter.length}
+                            </Badge>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-56 max-h-64 overflow-y-auto bg-popover">
+                        <DropdownMenuCheckboxItem
+                          checked={cityFilter.length === 0}
+                          onCheckedChange={() => setCityFilter([])}
+                        >
+                          Tümü
+                        </DropdownMenuCheckboxItem>
+                        <DropdownMenuSeparator />
+                        {uniqueCities.map((city) => (
+                          <DropdownMenuCheckboxItem
+                            key={city}
+                            checked={cityFilter.includes(city)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setCityFilter([...cityFilter, city]);
+                              } else {
+                                setCityFilter(cityFilter.filter((c) => c !== city));
+                              }
+                            }}
+                          >
+                            {city}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableHead>
                   <TableHead>Telefon</TableHead>
-                  <TableHead>Hizmet</TableHead>
-                  <TableHead>Durum</TableHead>
+                  <TableHead>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
+                          Hizmet
+                          <ChevronDown className="ml-1 h-4 w-4" />
+                          {serviceFilter.length > 0 && (
+                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                              {serviceFilter.length}
+                            </Badge>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-64 bg-popover">
+                        <DropdownMenuCheckboxItem
+                          checked={serviceFilter.length === 0}
+                          onCheckedChange={() => setServiceFilter([])}
+                        >
+                          Tümü
+                        </DropdownMenuCheckboxItem>
+                        <DropdownMenuSeparator />
+                        {allWorkTypes.map((type) => (
+                          <DropdownMenuCheckboxItem
+                            key={type}
+                            checked={serviceFilter.includes(type)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setServiceFilter([...serviceFilter, type]);
+                              } else {
+                                setServiceFilter(serviceFilter.filter((t) => t !== type));
+                              }
+                            }}
+                          >
+                            {workTypeLabels[type]}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableHead>
+                  <TableHead>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
+                          Durum
+                          <ChevronDown className="ml-1 h-4 w-4" />
+                          {statusFilter.length > 0 && (
+                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                              {statusFilter.length}
+                            </Badge>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-48 bg-popover">
+                        <DropdownMenuCheckboxItem
+                          checked={statusFilter.length === 0}
+                          onCheckedChange={() => setStatusFilter([])}
+                        >
+                          Tümü
+                        </DropdownMenuCheckboxItem>
+                        <DropdownMenuSeparator />
+                        {allStatuses.map((status) => (
+                          <DropdownMenuCheckboxItem
+                            key={status}
+                            checked={statusFilter.includes(status)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setStatusFilter([...statusFilter, status]);
+                              } else {
+                                setStatusFilter(statusFilter.filter((s) => s !== status));
+                              }
+                            }}
+                          >
+                            <Badge className={`${statusColors[status]} mr-2`}>
+                              {statusLabels[status]}
+                            </Badge>
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableHead>
                   <TableHead>Tarih</TableHead>
                   <TableHead className="text-right">İşlemler</TableHead>
                 </TableRow>
