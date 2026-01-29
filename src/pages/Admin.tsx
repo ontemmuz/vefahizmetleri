@@ -157,8 +157,10 @@ const Admin = () => {
   const [editForm, setEditForm] = useState({
     first_name: "",
     last_name: "",
+    birth_date: "",
     city: "",
     phone: "",
+    gender: "female" as Gender,
     work_types: {
       child_care: false,
       mother_care: false,
@@ -168,6 +170,7 @@ const Admin = () => {
       office_cleaning: false,
       post_construction_cleaning: false,
     },
+    languages: [] as LanguageEntry[],
     photo_url: null as string | null,
   });
   const [newPhoto, setNewPhoto] = useState<File | null>(null);
@@ -433,8 +436,10 @@ const Admin = () => {
     setEditForm({
       first_name: app.first_name,
       last_name: app.last_name,
+      birth_date: app.birth_date,
       city: app.city,
       phone: app.phone,
+      gender: app.gender,
       work_types: {
         child_care: app.work_types.includes("child_care"),
         mother_care: app.work_types.includes("mother_care"),
@@ -444,6 +449,7 @@ const Admin = () => {
         office_cleaning: app.work_types.includes("office_cleaning"),
         post_construction_cleaning: app.work_types.includes("post_construction_cleaning"),
       },
+      languages: (app.languages as LanguageEntry[]) || [],
       photo_url: app.photo_url,
     });
     setPhotoPreview(signedUrls[app.id] || null);
@@ -528,9 +534,12 @@ const Admin = () => {
         .update({
           first_name: editForm.first_name,
           last_name: editForm.last_name,
+          birth_date: editForm.birth_date,
           city: editForm.city,
           phone: editForm.phone,
+          gender: editForm.gender,
           work_types: workTypes,
+          languages: JSON.parse(JSON.stringify(editForm.languages)),
           photo_url: photoUrl,
         })
         .eq("id", editingApp.id);
@@ -552,9 +561,12 @@ const Admin = () => {
                 ...app,
                 first_name: editForm.first_name,
                 last_name: editForm.last_name,
+                birth_date: editForm.birth_date,
                 city: editForm.city,
                 phone: editForm.phone,
+                gender: editForm.gender,
                 work_types: workTypes,
+                languages: editForm.languages,
                 photo_url: photoUrl,
               }
             : app
@@ -1599,6 +1611,16 @@ const Admin = () => {
               </div>
             </div>
             <div className="space-y-2">
+              <Label>Doğum Tarihi</Label>
+              <Input
+                type="date"
+                value={editForm.birth_date}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, birth_date: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-2">
               <Label>Şehir</Label>
               <Input
                 value={editForm.city}
@@ -1615,6 +1637,26 @@ const Admin = () => {
                   setEditForm({ ...editForm, phone: e.target.value })
                 }
               />
+            </div>
+            <div className="space-y-2">
+              <Label>Cinsiyet</Label>
+              <div className="flex gap-4">
+                {allGenders.map((gender) => (
+                  <div key={gender} className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      id={`gender-${gender}`}
+                      name="gender"
+                      checked={editForm.gender === gender}
+                      onChange={() => setEditForm({ ...editForm, gender })}
+                      className="h-4 w-4"
+                    />
+                    <label htmlFor={`gender-${gender}`} className="text-sm cursor-pointer">
+                      {genderLabels[gender]}
+                    </label>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Hizmet Türleri</Label>
@@ -1639,6 +1681,65 @@ const Admin = () => {
                     </label>
                   </div>
                 ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Yabancı Dil Bilgisi</Label>
+              <div className="space-y-2">
+                {editForm.languages.map((lang, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <Input
+                      placeholder="Dil"
+                      value={lang.language}
+                      onChange={(e) => {
+                        const updated = [...editForm.languages];
+                        updated[index] = { ...updated[index], language: e.target.value };
+                        setEditForm({ ...editForm, languages: updated });
+                      }}
+                      className="flex-1"
+                    />
+                    <select
+                      value={lang.level}
+                      onChange={(e) => {
+                        const updated = [...editForm.languages];
+                        updated[index] = { ...updated[index], level: e.target.value };
+                        setEditForm({ ...editForm, languages: updated });
+                      }}
+                      className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="Başlangıç">Başlangıç</option>
+                      <option value="Orta">Orta</option>
+                      <option value="İleri">İleri</option>
+                      <option value="Ana Dil">Ana Dil</option>
+                    </select>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        const updated = editForm.languages.filter((_, i) => i !== index);
+                        setEditForm({ ...editForm, languages: updated });
+                      }}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+                {editForm.languages.length < 10 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEditForm({
+                        ...editForm,
+                        languages: [...editForm.languages, { language: "", level: "Başlangıç" }],
+                      });
+                    }}
+                  >
+                    + Dil Ekle
+                  </Button>
+                )}
               </div>
             </div>
           </div>
