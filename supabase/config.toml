@@ -1,1 +1,10 @@
 project_id = "yrfdeigzcsdecwawcvcf"
+
+[functions.upload-photo]
+verify_jwt = false
+
+[functions.submit-application]
+verify_jwt = false
+
+[functions.get-worker-photo]
+verify_jwt = false
