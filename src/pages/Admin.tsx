@@ -286,12 +286,17 @@ const Admin = () => {
   const getSignedUrl = async (photoUrl: string): Promise<string | null> => {
     if (!photoUrl) return null;
     
-    // Extract file path from the URL - handle both public URL and path formats
-    // URL format: https://xxx.supabase.co/storage/v1/object/public/profile-photos/filename.jpg
-    const match = photoUrl.match(/profile-photos\/([^?]+)/);
-    if (!match) return photoUrl;
+    // Handle both formats:
+    // 1. Old format (full URL): https://xxx.supabase.co/storage/v1/object/public/profile-photos/filename.jpg
+    // 2. New format (filename only): filename.jpg
+    let filePath = photoUrl;
     
-    const filePath = match[1];
+    // Check if it's a full URL and extract the filename
+    const match = photoUrl.match(/profile-photos\/([^?]+)/);
+    if (match) {
+      filePath = match[1];
+    }
+    
     const { data, error } = await supabase.storage
       .from("profile-photos")
       .createSignedUrl(filePath, 3600); // 1 hour expiry
@@ -374,10 +379,15 @@ const Admin = () => {
     try {
       // Delete photo from storage if exists
       if (deletingApp.photo_url) {
+        // Handle both formats:
+        // 1. Old format (full URL): https://xxx.supabase.co/storage/v1/object/public/profile-photos/filename.jpg
+        // 2. New format (filename only): filename.jpg
+        let filePath = deletingApp.photo_url;
         const match = deletingApp.photo_url.match(/profile-photos\/([^?]+)/);
         if (match) {
-          await supabase.storage.from("profile-photos").remove([match[1]]);
+          filePath = match[1];
         }
+        await supabase.storage.from("profile-photos").remove([filePath]);
       }
 
       const { error } = await supabase
@@ -442,23 +452,31 @@ const Admin = () => {
   };
 
   const uploadPhoto = async (file: File, applicationId: string): Promise<string | null> => {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${applicationId}-${Date.now()}.${fileExt}`;
+    // Use secure edge function for upload (rate-limited and validated)
+    const formDataFile = new FormData();
+    formDataFile.append('file', file);
 
-    const { error: uploadError } = await supabase.storage
-      .from("profile-photos")
-      .upload(fileName, file, { upsert: true });
+    const { data, error } = await supabase.functions.invoke('upload-photo', {
+      body: formDataFile,
+    });
 
-    if (uploadError) {
-      console.error("Error uploading photo:", uploadError);
+    if (error) {
+      console.error("Error uploading photo:", error);
       return null;
     }
 
-    const { data } = supabase.storage
-      .from("profile-photos")
-      .getPublicUrl(fileName);
+    if (data?.error) {
+      console.error("Upload error:", data.error);
+      toast({
+        title: "Fotoğraf yükleme hatası",
+        description: data.error,
+        variant: "destructive",
+      });
+      return null;
+    }
 
-    return data.publicUrl;
+    // Return only the filename (not full URL)
+    return data.fileName;
   };
 
   const saveEdit = async () => {
@@ -473,10 +491,15 @@ const Admin = () => {
       if (newPhoto) {
         // Delete old photo if exists
         if (editingApp.photo_url) {
+          // Handle both formats:
+          // 1. Old format (full URL): https://xxx.supabase.co/storage/v1/object/public/profile-photos/filename.jpg
+          // 2. New format (filename only): filename.jpg
+          let filePath = editingApp.photo_url;
           const match = editingApp.photo_url.match(/profile-photos\/([^?]+)/);
           if (match) {
-            await supabase.storage.from("profile-photos").remove([match[1]]);
+            filePath = match[1];
           }
+          await supabase.storage.from("profile-photos").remove([filePath]);
         }
 
         const newPhotoUrl = await uploadPhoto(newPhoto, editingApp.id);

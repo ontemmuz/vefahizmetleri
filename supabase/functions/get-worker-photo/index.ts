@@ -56,16 +56,15 @@ serve(async (req) => {
       );
     }
 
-    // Extract file path from the URL
+    // Handle both formats:
+    // 1. Old format (full URL): https://xxx.supabase.co/storage/v1/object/public/profile-photos/filename.jpg
+    // 2. New format (filename only): filename.jpg
+    let filePath = app.photo_url;
+    
     const urlParts = app.photo_url.split('/profile-photos/');
-    if (urlParts.length < 2) {
-      return new Response(
-        JSON.stringify({ signedUrl: null }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (urlParts.length >= 2) {
+      filePath = urlParts[1];
     }
-
-    const filePath = urlParts[1];
 
     // Generate signed URL with service role (bypasses RLS)
     const { data, error: signedUrlError } = await supabase.storage
