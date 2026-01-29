@@ -47,32 +47,6 @@ const Login = () => {
     }
   };
 
-  const handleCreateAdmin = async () => {
-    setIsLoading(true);
-    try {
-      const { error } = await supabase.auth.signUp({
-        email: "admin@siteniz.com",
-        password: "kerem1903",
-      });
-      if (error) throw error;
-      toast({
-        title: "Admin hesabı oluşturuldu",
-        description: "Şimdi giriş yapabilirsiniz.",
-      });
-    } catch (error: any) {
-      if (import.meta.env.DEV) {
-        console.error("Create admin error:", error);
-      }
-      toast({
-        title: "İşlem tamamlanamadı",
-        description: "Hesap oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -132,20 +106,6 @@ const Login = () => {
                   )}
                 </Button>
               </form>
-              
-              <div className="mt-4 pt-4 border-t">
-                <p className="text-sm text-muted-foreground text-center mb-3">
-                  İlk kez mi giriş yapıyorsunuz?
-                </p>
-                <Button 
-                  variant="outline" 
-                  className="w-full" 
-                  onClick={handleCreateAdmin}
-                  disabled={isLoading}
-                >
-                  Admin Hesabı Oluştur
-                </Button>
-              </div>
             </CardContent>
           </Card>
         </div>
