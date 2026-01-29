@@ -8,17 +8,25 @@ export const useAdminCheck = () => {
   const { toast } = useToast();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
 
   useEffect(() => {
     checkAdminStatus();
   }, []);
+
+  useEffect(() => {
+    if (shouldRedirectToLogin) {
+      navigate("/login", { replace: true });
+    }
+  }, [shouldRedirectToLogin, navigate]);
 
   const checkAdminStatus = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        navigate("/login");
+        setShouldRedirectToLogin(true);
+        setIsLoading(false);
         return;
       }
 
@@ -37,7 +45,7 @@ export const useAdminCheck = () => {
           description: "Yetki kontrolü yapılırken bir hata oluştu.",
           variant: "destructive",
         });
-        navigate("/");
+        navigate("/", { replace: true });
         return;
       }
 
@@ -47,18 +55,18 @@ export const useAdminCheck = () => {
           description: "Bu sayfaya erişim yetkiniz bulunmamaktadır.",
           variant: "destructive",
         });
-        navigate("/");
+        navigate("/", { replace: true });
         return;
       }
 
       setIsAdmin(true);
     } catch (error) {
       console.error("Error:", error);
-      navigate("/");
+      navigate("/", { replace: true });
     } finally {
       setIsLoading(false);
     }
   };
 
-  return { isAdmin, isLoading };
+  return { isAdmin, isLoading, shouldRedirectToLogin };
 };
