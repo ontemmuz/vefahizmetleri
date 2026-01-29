@@ -1,10 +1,9 @@
-import { Mail, Phone, MapPin, Send, Check } from "lucide-react";
+import { Mail, Phone, MapPin, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { useState } from "react";
@@ -19,8 +18,13 @@ const Contact = () => {
     subject: "",
     message: "",
   });
-  const [isNotRobot, setIsNotRobot] = useState(false);
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const validateCaptcha = (answer: string): boolean => {
+    const normalizedAnswer = answer.trim().toLowerCase();
+    return normalizedAnswer === "7" || normalizedAnswer === "yedi";
+  };
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -35,8 +39,8 @@ const Contact = () => {
       });
     }
 
-    if (!isNotRobot) {
-      newErrors.robot = "Lütfen robot olmadığınızı onaylayın";
+    if (!validateCaptcha(captchaAnswer)) {
+      newErrors.captcha = "İletişim formunu göndermek için işlemin sonucunu doğru giriniz!";
     }
 
     setErrors(newErrors);
@@ -60,7 +64,7 @@ const Contact = () => {
       description: "En kısa sürede size dönüş yapacağız.",
     });
     setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-    setIsNotRobot(false);
+    setCaptchaAnswer("");
     setErrors({});
   };
 
@@ -68,19 +72,19 @@ const Contact = () => {
     {
       icon: Phone,
       title: "Telefon",
-      value: "+90 (212) 123 45 67",
+      value: "0 533 543 32 11",
       description: "Pazartesi - Cuma, 09:00 - 18:00",
     },
     {
       icon: Mail,
       title: "E-posta",
-      value: "info@bakicimerkezi.com",
+      value: "bilgi@vefahizmetleri.com",
       description: "7/24 destek",
     },
     {
       icon: MapPin,
       title: "Adres",
-      value: "İstanbul, Türkiye",
+      value: "604/1 Sokak. No:21 41650 Gölcük / Kocaeli",
       description: "Merkez ofisimiz",
     },
   ];
@@ -194,28 +198,20 @@ const Contact = () => {
                   )}
                 </div>
 
-                {/* Robot Check */}
+                {/* Math Captcha */}
                 <div className="space-y-2">
-                  <div
-                    className={`flex items-center gap-3 p-4 rounded-lg border ${
-                      errors.robot ? "border-destructive bg-destructive/5" : "border-border bg-muted/50"
-                    }`}
-                  >
-                    <Checkbox
-                      id="robot-check"
-                      checked={isNotRobot}
-                      onCheckedChange={(checked) => setIsNotRobot(!!checked)}
-                    />
-                    <label
-                      htmlFor="robot-check"
-                      className="text-sm font-medium cursor-pointer flex items-center gap-2"
-                    >
-                      Ben robot değilim
-                      {isNotRobot && <Check className="w-4 h-4 text-primary" />}
-                    </label>
-                  </div>
-                  {errors.robot && (
-                    <p className="text-xs text-destructive">{errors.robot}</p>
+                  <Label htmlFor="captcha">
+                    Üç + 4 = ? <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="captcha"
+                    placeholder="Cevabınızı yazın"
+                    value={captchaAnswer}
+                    onChange={(e) => setCaptchaAnswer(e.target.value)}
+                    className={errors.captcha ? "border-destructive" : ""}
+                  />
+                  {errors.captcha && (
+                    <p className="text-xs text-destructive">{errors.captcha}</p>
                   )}
                 </div>
 
