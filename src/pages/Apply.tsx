@@ -39,6 +39,8 @@ const Apply = () => {
   const [languages, setLanguages] = useState<LanguageEntry[]>([]);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("");
   const [selectedLevel, setSelectedLevel] = useState<string>("");
+  // Honeypot field for bot detection
+  const [honeypot, setHoneypot] = useState("");
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -231,7 +233,7 @@ const Apply = () => {
         const fileExt = photoFile.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
         
-        const { error: uploadError, data: uploadData } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('profile-photos')
           .upload(fileName, photoFile);
 
@@ -250,25 +252,37 @@ const Apply = () => {
         .filter(([_, selected]) => selected)
         .map(([type]) => type)) as WorkType[];
 
-      // Insert application with sanitized phone (digits only)
-      const sanitizedPhone = formData.phone.replace(/\D/g, '');
-      const { error } = await supabase
-        .from('applications')
-        .insert([{
+      // Submit application via secure edge function with rate limiting
+      const { data, error } = await supabase.functions.invoke('submit-application', {
+        body: {
           first_name: formData.firstName.trim(),
           last_name: formData.lastName.trim(),
           birth_date: formData.birthDate,
           city: formData.city.trim(),
-          phone: sanitizedPhone,
+          phone: formData.phone,
           work_types: selectedWorkTypes,
           photo_url: photoUrl,
-          status: 'pending' as const,
-          languages: JSON.parse(JSON.stringify(languages)),
-        }]);
+          languages: languages,
+          website: honeypot, // Honeypot field for bot detection
+        }
+      });
 
       if (error) {
-        console.error('Insert error:', error);
+        console.error('Submit error:', error);
         throw error;
+      }
+
+      if (data?.error) {
+        // Handle rate limit error
+        if (data.code === 'RATE_LIMIT_EXCEEDED') {
+          toast({
+            title: "Çok fazla başvuru",
+            description: data.error,
+            variant: "destructive",
+          });
+          return;
+        }
+        throw new Error(data.error);
       }
 
       toast({
@@ -288,6 +302,7 @@ const Apply = () => {
     }
   };
 
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -305,6 +320,17 @@ const Apply = () => {
             </CardHeader>
             <CardContent className="pt-6">
               <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Honeypot field for bot detection - hidden from users */}
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  style={{ display: 'none' }}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                />
                 {/* Profile Photo */}
                 <div className="flex flex-col items-center gap-4">
                   <Label className="text-sm font-medium text-foreground">
