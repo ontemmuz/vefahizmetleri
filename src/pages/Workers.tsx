@@ -167,7 +167,7 @@ const Workers = () => {
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <User className="w-4 h-4 text-primary" />
-                        <span>{calculateAge(worker.birth_date)} yaşında</span>
+                        <span>{calculateAge(worker.birth_date)} yaşında{worker.gender ? `, ${genderLabels[worker.gender]}` : ""}</span>
                       </div>
                       {worker.languages && Array.isArray(worker.languages) && worker.languages.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
                           <Globe className="w-4 h-4 text-primary mt-0.5 shrink-0" />
