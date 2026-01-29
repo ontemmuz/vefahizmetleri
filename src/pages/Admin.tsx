@@ -78,6 +78,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+type Gender = "female" | "male";
 
 interface LanguageEntry {
   language: string;
@@ -91,6 +92,7 @@ interface Application {
   birth_date: string;
   city: string;
   phone: string;
+  gender: Gender;
   work_types: WorkType[];
   photo_url: string | null;
   status: ApplicationStatus;
@@ -125,6 +127,11 @@ const workTypeLabels: Record<WorkType, string> = {
   post_construction_cleaning: "İnşaat Sonrası Temizlik",
 };
 
+const genderLabels: Record<Gender, string> = {
+  female: "Kadın",
+  male: "Erkek",
+};
+
 const Admin = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -145,6 +152,7 @@ const Admin = () => {
   const [serviceFilter, setServiceFilter] = useState<WorkType[]>([]);
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus[]>([]);
   const [languageFilter, setLanguageFilter] = useState<string[]>([]);
+  const [genderFilter, setGenderFilter] = useState<Gender[]>([]);
   
   const [editForm, setEditForm] = useState({
     first_name: "",
@@ -271,6 +279,9 @@ const Admin = () => {
     "active",
     "inactive",
   ];
+
+  // Get all genders
+  const allGenders: Gender[] = ["female", "male"];
 
   useEffect(() => {
     if (isAdmin) {
@@ -970,9 +981,10 @@ const Admin = () => {
     setServiceFilter([]);
     setStatusFilter([]);
     setLanguageFilter([]);
+    setGenderFilter([]);
   };
 
-  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0;
+  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0 || genderFilter.length > 0;
 
   const filteredApplications = applications.filter((app) => {
     const matchesSearch =
@@ -986,8 +998,9 @@ const Admin = () => {
     const matchesStatus = statusFilter.length === 0 || statusFilter.includes(app.status);
     const matchesLanguage = languageFilter.length === 0 || 
       (app.languages && (app.languages as LanguageEntry[]).some((l) => languageFilter.includes(l.language)));
+    const matchesGender = genderFilter.length === 0 || genderFilter.includes(app.gender);
 
-    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage;
+    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage && matchesGender;
   });
 
   if (authLoading) {
@@ -1131,6 +1144,17 @@ const Admin = () => {
                   className="w-3 h-3 cursor-pointer"
                   onClick={() =>
                     setLanguageFilter(languageFilter.filter((l) => l !== lang))
+                  }
+                />
+              </Badge>
+            ))}
+            {genderFilter.map((gender) => (
+              <Badge key={gender} variant="secondary" className="gap-1">
+                {genderLabels[gender]}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() =>
+                    setGenderFilter(genderFilter.filter((g) => g !== gender))
                   }
                 />
               </Badge>
@@ -1357,6 +1381,55 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              genderFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Cinsiyet
+                            <Filter className="w-3 h-3" />
+                            {genderFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {genderFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56">
+                          {allGenders.map((gender) => (
+                            <DropdownMenuCheckboxItem
+                              key={gender}
+                              checked={genderFilter.includes(gender)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setGenderFilter([...genderFilter, gender]);
+                                } else {
+                                  setGenderFilter(genderFilter.filter((g) => g !== gender));
+                                }
+                              }}
+                            >
+                              {genderLabels[gender]}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {genderFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setGenderFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
                     <TableHead>İşlemler</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1422,6 +1495,9 @@ const Admin = () => {
                         <Badge className={statusColors[app.status]}>
                           {statusLabels[app.status]}
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {app.gender ? genderLabels[app.gender] : "-"}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
