@@ -1707,10 +1707,10 @@ const Admin = () => {
                       }}
                       className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
-                      <option value="Başlangıç">Başlangıç</option>
+                      <option value="Az">Az</option>
                       <option value="Orta">Orta</option>
-                      <option value="İleri">İleri</option>
-                      <option value="Ana Dil">Ana Dil</option>
+                      <option value="İyi">İyi</option>
+                      <option value="Çok İyi">Çok İyi</option>
                     </select>
                     <Button
                       type="button"
@@ -1733,7 +1733,7 @@ const Admin = () => {
                     onClick={() => {
                       setEditForm({
                         ...editForm,
-                        languages: [...editForm.languages, { language: "", level: "Başlangıç" }],
+                        languages: [...editForm.languages, { language: "", level: "Az" }],
                       });
                     }}
                   >
