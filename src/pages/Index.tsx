@@ -32,7 +32,7 @@ const Index = () => {
               <Heart className="w-4 h-4" />
               Güvenilir Bakım ve Temizlik Hizmetleri  Platformu
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight text-[#d8a85a]"><span className="text-primary">Vefa Hizmetleri</span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight text-secondary-foreground"><span className="text-primary">Vefa Hizmetleri</span>
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">Güvenilir bakım ve temizlik hizmetleri noktası. <br className="hidden md:block" />
               İhtiyacınıza uygun çözümü bugün bulun.
