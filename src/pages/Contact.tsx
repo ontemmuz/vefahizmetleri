@@ -1,4 +1,4 @@
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { Mail, Phone, MapPin, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { useState } from "react";
 import { contactFormSchema } from "@/lib/validation";
-
+import { supabase } from "@/integrations/supabase/client";
 const Contact = () => {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
@@ -20,6 +20,7 @@ const Contact = () => {
   });
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validateCaptcha = (answer: string): boolean => {
     const normalizedAnswer = answer.trim().toLowerCase();
@@ -47,7 +48,7 @@ const Contact = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!validateForm()) {
@@ -59,13 +60,38 @@ const Contact = () => {
       return;
     }
 
-    toast({
-      title: "Mesajınız gönderildi!",
-      description: "En kısa sürede size dönüş yapacağız.",
-    });
-    setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-    setCaptchaAnswer("");
-    setErrors({});
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("send-contact-email", {
+        body: formData,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      if (!data?.success) {
+        throw new Error(data?.error || "E-posta gönderilemedi");
+      }
+
+      toast({
+        title: "Mesajınız gönderildi!",
+        description: "En kısa sürede size dönüş yapacağız.",
+      });
+      setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
+      setCaptchaAnswer("");
+      setErrors({});
+    } catch (error) {
+      console.error("Contact form error:", error);
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Mesaj gönderilemedi. Lütfen tekrar deneyin.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactInfo = [
@@ -215,9 +241,13 @@ const Contact = () => {
                   )}
                 </div>
 
-                <Button type="submit" size="lg" className="w-full md:w-auto">
-                  <Send className="w-4 h-4 mr-2" />
-                  Mesaj Gönder
+                <Button type="submit" size="lg" className="w-full md:w-auto" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4 mr-2" />
+                  )}
+                  {isSubmitting ? "Gönderiliyor..." : "Mesaj Gönder"}
                 </Button>
               </form>
             </CardContent>
