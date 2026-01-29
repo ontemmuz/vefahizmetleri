@@ -67,22 +67,27 @@ const Workers = () => {
         return;
       }
 
-      // Get signed URLs for photos since bucket is now private
+      // Get signed URLs for photos via secure edge function (server-side validation)
       const workersWithPhotos = await Promise.all((data || []).map(async worker => {
         if (worker.photo_url) {
-          // Extract the file path from the URL
-          const urlParts = worker.photo_url.split('/profile-photos/');
-          if (urlParts.length > 1) {
-            const filePath = urlParts[1];
-            const {
-              data: signedData
-            } = await supabase.storage.from("profile-photos").createSignedUrl(filePath, 3600); // 1 hour expiry
+          try {
+            const { data: signedData, error: signedError } = await supabase.functions.invoke('get-worker-photo', {
+              body: { applicationId: worker.id }
+            });
 
-            return {
-              ...worker,
-              photo_url: signedData?.signedUrl || null
-            };
+            if (!signedError && signedData?.signedUrl) {
+              return {
+                ...worker,
+                photo_url: signedData.signedUrl
+              };
+            }
+          } catch (err) {
+            console.error("Error getting signed URL for worker:", worker.id, err);
           }
+          return {
+            ...worker,
+            photo_url: null
+          };
         }
         return worker;
       }));
