@@ -54,9 +54,7 @@ const Index = () => {
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
               Neden Vefa Hizmetleri?
             </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Aileleriniz ve Mekanlarınız için en iyi hizmeti sağlamak önceliğimiz
-            </p>
+            <p className="text-muted-foreground max-w-2xl mx-auto">Aileleriniz ve Mekanlarınız için en iyi hizmeti sağlamak önceliğimiz.</p>
           </div>
           <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             {features.map((feature, index) => <div key={index} className="text-center p-6 rounded-2xl bg-background border border-border transition-all hover:border-primary/30 hover:shadow-lg">
