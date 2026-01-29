@@ -32,7 +32,7 @@ const HeroCard = ({
         )}>
           <Icon className="w-7 h-7" />
         </div>
-        <CardTitle className="text-xl font-bold text-foreground">{title}</CardTitle>
+        <h2 className="text-xl font-bold text-foreground leading-none tracking-tight">{title}</h2>
         <CardDescription className="text-muted-foreground leading-relaxed">
           {description}
         </CardDescription>
