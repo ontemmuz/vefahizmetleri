@@ -226,25 +226,44 @@ const Apply = () => {
     setIsSubmitting(true);
 
     try {
-      let photoUrl: string | null = null;
+      let photoFileName: string | null = null;
 
-      // Upload photo if provided
+      // Upload photo via secure edge function (rate-limited and validated)
       if (photoFile) {
-        const fileExt = photoFile.name.split('.').pop();
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        
-        const { error: uploadError } = await supabase.storage
-          .from('profile-photos')
-          .upload(fileName, photoFile);
+        const formDataFile = new FormData();
+        formDataFile.append('file', photoFile);
+
+        const { data: uploadData, error: uploadError } = await supabase.functions.invoke('upload-photo', {
+          body: formDataFile,
+        });
 
         if (uploadError) {
           console.error('Upload error:', uploadError);
-        } else {
-          const { data: { publicUrl } } = supabase.storage
-            .from('profile-photos')
-            .getPublicUrl(fileName);
-          photoUrl = publicUrl;
+          toast({
+            title: "Fotoğraf yükleme hatası",
+            description: "Fotoğraf yüklenirken bir hata oluştu. Lütfen tekrar deneyin.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
+          return;
         }
+
+        if (uploadData?.error) {
+          // Handle rate limit error
+          if (uploadData.code === 'RATE_LIMIT_EXCEEDED') {
+            toast({
+              title: "Çok fazla yükleme",
+              description: uploadData.error,
+              variant: "destructive",
+            });
+            setIsSubmitting(false);
+            return;
+          }
+          throw new Error(uploadData.error);
+        }
+
+        // Store only the filename, not the full URL
+        photoFileName = uploadData.fileName;
       }
 
       // Get selected work types as array
@@ -261,7 +280,7 @@ const Apply = () => {
           city: formData.city.trim(),
           phone: formData.phone,
           work_types: selectedWorkTypes,
-          photo_url: photoUrl,
+          photo_url: photoFileName,
           languages: languages,
           website: honeypot, // Honeypot field for bot detection
         }
