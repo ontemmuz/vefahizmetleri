@@ -13,7 +13,7 @@ const Index = () => {
   }, {
     icon: Star,
     title: "Kaliteli Hizmet",
-    description: "Deneyimli ve profesyonel bakıcılar"
+    description: "Deneyimli ve profesyonel çalışanlar"
   }];
   return <div className="min-h-screen bg-background">
       <Navbar />
