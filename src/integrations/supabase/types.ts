@@ -95,6 +95,7 @@ export type Database = {
           city: string
           created_at: string
           first_name: string
+          gender: Database["public"]["Enums"]["gender"]
           id: string
           languages: Json
           last_name: string
