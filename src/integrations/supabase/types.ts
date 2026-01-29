@@ -85,6 +85,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_active_worker_profiles: {
+        Args: never
+        Returns: {
+          birth_date: string
+          city: string
+          created_at: string
+          first_name: string
+          id: string
+          languages: Json
+          last_name: string
+          photo_url: string
+          work_types: Database["public"]["Enums"]["work_type"][]
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

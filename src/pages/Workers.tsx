@@ -56,12 +56,11 @@ const Workers = () => {
   }, []);
   const fetchWorkers = async () => {
     try {
-      // Fetch active applications only (public can only see active)
-      // Only select needed columns to prevent phone number exposure
+      // Use secure RPC function that only returns safe columns (excludes phone)
       const {
         data,
         error
-      } = await supabase.from("applications").select("id, first_name, last_name, city, birth_date, work_types, photo_url, languages").eq("status", "active");
+      } = await supabase.rpc('get_active_worker_profiles');
       if (error) {
         console.error("Error fetching workers:", error);
         return;
