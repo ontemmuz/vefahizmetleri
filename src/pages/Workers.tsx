@@ -6,6 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+type Gender = "female" | "male";
+
 interface LanguageEntry {
   language: string;
   level: string;
@@ -16,10 +18,16 @@ interface Worker {
   last_name: string;
   city: string;
   birth_date: string;
+  gender: Gender;
   work_types: WorkType[];
   photo_url: string | null;
   languages: unknown;
 }
+
+const genderLabels: Record<Gender, string> = {
+  female: "Kadın",
+  male: "Erkek"
+};
 const workTypeLabels: Record<WorkType, string> = {
   child_care: "Çocuk bakımı",
   mother_care: "Anne bakımı",

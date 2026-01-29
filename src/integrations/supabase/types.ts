@@ -20,6 +20,7 @@ export type Database = {
           city: string
           created_at: string
           first_name: string
+          gender: Database["public"]["Enums"]["gender"]
           id: string
           languages: Json | null
           last_name: string
@@ -34,6 +35,7 @@ export type Database = {
           city: string
           created_at?: string
           first_name: string
+          gender: Database["public"]["Enums"]["gender"]
           id?: string
           languages?: Json | null
           last_name: string
@@ -48,6 +50,7 @@ export type Database = {
           city?: string
           created_at?: string
           first_name?: string
+          gender?: Database["public"]["Enums"]["gender"]
           id?: string
           languages?: Json | null
           last_name?: string
@@ -115,6 +118,7 @@ export type Database = {
         | "rejected"
         | "active"
         | "inactive"
+      gender: "female" | "male"
       work_type:
         | "child_care"
         | "mother_care"
@@ -258,6 +262,7 @@ export const Constants = {
         "active",
         "inactive",
       ],
+      gender: ["female", "male"],
       work_type: [
         "child_care",
         "mother_care",
