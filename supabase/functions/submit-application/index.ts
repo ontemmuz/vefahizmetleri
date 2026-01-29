@@ -84,6 +84,10 @@ function validateLanguages(languages: any[]): boolean {
   );
 }
 
+function validateGender(gender: string): boolean {
+  return gender === 'female' || gender === 'male';
+}
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -134,7 +138,7 @@ serve(async (req) => {
       );
     }
 
-    const { first_name, last_name, phone, city, birth_date, work_types, photo_url, languages } = body;
+    const { first_name, last_name, phone, city, birth_date, gender, work_types, photo_url, languages } = body;
 
     // Server-side validation
     const errors: string[] = [];
@@ -160,6 +164,9 @@ serve(async (req) => {
     if (languages && !validateLanguages(languages)) {
       errors.push('Geçersiz dil bilgisi formatı.');
     }
+    if (!validateGender(gender)) {
+      errors.push('Geçersiz cinsiyet. Kadın veya Erkek seçilmelidir.');
+    }
 
     if (errors.length > 0) {
       return new Response(
@@ -183,6 +190,7 @@ serve(async (req) => {
       phone: sanitizedPhone,
       city: city.trim(),
       birth_date,
+      gender,
       work_types,
       photo_url: photo_url || null,
       languages: languages || [],

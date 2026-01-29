@@ -12,6 +12,7 @@ import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+type Gender = "female" | "male";
 
 interface LanguageEntry {
   language: string;
@@ -41,6 +42,7 @@ const Apply = () => {
   const [selectedLevel, setSelectedLevel] = useState<string>("");
   // Honeypot field for bot detection
   const [honeypot, setHoneypot] = useState("");
+  const [gender, setGender] = useState<Gender | "">("");
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -187,6 +189,16 @@ const Apply = () => {
       return false;
     }
 
+    // Gender validation
+    if (!gender) {
+      toast({
+        title: "Cinsiyet seçilmedi",
+        description: "Lütfen cinsiyetinizi seçiniz.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
     return true;
   };
 
@@ -279,6 +291,7 @@ const Apply = () => {
           birth_date: formData.birthDate,
           city: formData.city.trim(),
           phone: formData.phone,
+          gender: gender,
           work_types: selectedWorkTypes,
           photo_url: photoFileName,
           languages: languages,
@@ -415,6 +428,35 @@ const Apply = () => {
                     onChange={handleInputChange}
                     required
                   />
+                </div>
+
+                {/* Gender */}
+                <div className="space-y-2">
+                  <Label>Cinsiyet</Label>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="gender"
+                        value="female"
+                        checked={gender === "female"}
+                        onChange={(e) => setGender(e.target.value as Gender)}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <span className="text-sm font-medium">Kadın</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="gender"
+                        value="male"
+                        checked={gender === "male"}
+                        onChange={(e) => setGender(e.target.value as Gender)}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <span className="text-sm font-medium">Erkek</span>
+                    </label>
+                  </div>
                 </div>
 
                 {/* City */}
