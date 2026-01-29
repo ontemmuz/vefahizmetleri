@@ -18,7 +18,7 @@ interface Worker {
   last_name: string;
   city: string;
   birth_date: string;
-  gender: Gender;
+  gender?: Gender;
   work_types: WorkType[];
   photo_url: string | null;
   languages: unknown;
