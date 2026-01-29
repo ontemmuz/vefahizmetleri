@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -8,25 +8,15 @@ export const useAdminCheck = () => {
   const { toast } = useToast();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
 
-  useEffect(() => {
-    checkAdminStatus();
-  }, []);
-
-  useEffect(() => {
-    if (shouldRedirectToLogin) {
-      navigate("/login", { replace: true });
-    }
-  }, [shouldRedirectToLogin, navigate]);
-
-  const checkAdminStatus = async () => {
+  const checkAdminStatus = useCallback(async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        setShouldRedirectToLogin(true);
+        // No session - redirect to login
         setIsLoading(false);
+        navigate("/login", { replace: true });
         return;
       }
 
@@ -45,6 +35,7 @@ export const useAdminCheck = () => {
           description: "Yetki kontrolü yapılırken bir hata oluştu.",
           variant: "destructive",
         });
+        setIsLoading(false);
         navigate("/", { replace: true });
         return;
       }
@@ -55,18 +46,23 @@ export const useAdminCheck = () => {
           description: "Bu sayfaya erişim yetkiniz bulunmamaktadır.",
           variant: "destructive",
         });
+        setIsLoading(false);
         navigate("/", { replace: true });
         return;
       }
 
       setIsAdmin(true);
+      setIsLoading(false);
     } catch (error) {
       console.error("Error:", error);
-      navigate("/", { replace: true });
-    } finally {
       setIsLoading(false);
+      navigate("/", { replace: true });
     }
-  };
+  }, [navigate, toast]);
 
-  return { isAdmin, isLoading, shouldRedirectToLogin };
+  useEffect(() => {
+    checkAdminStatus();
+  }, [checkAdminStatus]);
+
+  return { isAdmin, isLoading };
 };

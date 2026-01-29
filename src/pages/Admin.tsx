@@ -75,7 +75,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
-import { useAdminCheck } from "@/hooks/useAdminCheck";
 
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
@@ -129,7 +128,11 @@ const workTypeLabels: Record<WorkType, string> = {
 const Admin = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { isAdmin, isLoading: authLoading } = useAdminCheck();
+  
+  // Auth state
+  const [authLoading, setAuthLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  
   const [applications, setApplications] = useState<Application[]>([]);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -163,6 +166,75 @@ const Admin = () => {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Check auth on mount
+  useEffect(() => {
+    let mounted = true;
+    
+    const checkAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (!session) {
+          window.location.href = "/login";
+          return;
+        }
+
+        // Check if user has admin role
+        const { data: roleData, error } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+
+        if (error) {
+          console.error("Error checking admin role:", error);
+          if (mounted) {
+            toast({
+              title: "Hata",
+              description: "Yetki kontrolü yapılırken bir hata oluştu.",
+              variant: "destructive",
+            });
+          }
+          // Sign out and redirect to login
+          await supabase.auth.signOut();
+          window.location.href = "/login";
+          return;
+        }
+
+        if (!roleData) {
+          // User exists but has no admin role - could be deleted user or unauthorized
+          // Sign out and redirect to login
+          await supabase.auth.signOut();
+          if (mounted) {
+            toast({
+              title: "Yetkisiz Erişim",
+              description: "Yönetici yetkisi bulunamadı. Lütfen tekrar giriş yapın.",
+              variant: "destructive",
+            });
+          }
+          window.location.href = "/login";
+          return;
+        }
+
+        if (mounted) {
+          setIsAdmin(true);
+          setAuthLoading(false);
+        }
+      } catch (error) {
+        console.error("Error:", error);
+        await supabase.auth.signOut();
+        window.location.href = "/login";
+      }
+    };
+
+    checkAuth();
+    
+    return () => {
+      mounted = false;
+    };
+  }, [toast]);
 
   // Get unique cities from applications
   const uniqueCities = useMemo(() => {
@@ -300,6 +372,14 @@ const Admin = () => {
     if (!deletingApp) return;
 
     try {
+      // Delete photo from storage if exists
+      if (deletingApp.photo_url) {
+        const match = deletingApp.photo_url.match(/profile-photos\/([^?]+)/);
+        if (match) {
+          await supabase.storage.from("profile-photos").remove([match[1]]);
+        }
+      }
+
       const { error } = await supabase
         .from("applications")
         .delete()
@@ -307,8 +387,9 @@ const Admin = () => {
 
       if (error) throw error;
 
-      setApplications((prev) => prev.filter((app) => app.id !== deletingApp.id));
-      setDeletingApp(null);
+      setApplications((prev) =>
+        prev.filter((app) => app.id !== deletingApp.id)
+      );
 
       toast({
         title: "Başarılı",
@@ -321,10 +402,12 @@ const Admin = () => {
         description: "Başvuru silinirken bir hata oluştu.",
         variant: "destructive",
       });
+    } finally {
+      setDeletingApp(null);
     }
   };
 
-  const openEditDialog = (app: Application) => {
+  const startEditing = (app: Application) => {
     setEditingApp(app);
     setEditForm({
       first_name: app.first_name,
@@ -342,8 +425,8 @@ const Admin = () => {
       },
       photo_url: app.photo_url,
     });
+    setPhotoPreview(signedUrls[app.id] || null);
     setNewPhoto(null);
-    setPhotoPreview(null);
   };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -358,46 +441,53 @@ const Admin = () => {
     }
   };
 
-  const removeNewPhoto = () => {
-    setNewPhoto(null);
-    setPhotoPreview(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
+  const uploadPhoto = async (file: File, applicationId: string): Promise<string | null> => {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${applicationId}-${Date.now()}.${fileExt}`;
 
-  const removeExistingPhoto = () => {
-    setEditForm({ ...editForm, photo_url: null });
+    const { error: uploadError } = await supabase.storage
+      .from("profile-photos")
+      .upload(fileName, file, { upsert: true });
+
+    if (uploadError) {
+      console.error("Error uploading photo:", uploadError);
+      return null;
+    }
+
+    const { data } = supabase.storage
+      .from("profile-photos")
+      .getPublicUrl(fileName);
+
+    return data.publicUrl;
   };
 
   const saveEdit = async () => {
     if (!editingApp) return;
 
-    try {
-      setUploadingPhoto(true);
-      const selectedWorkTypes = (Object.entries(editForm.work_types)
-        .filter(([_, selected]) => selected)
-        .map(([type]) => type)) as WorkType[];
+    setUploadingPhoto(true);
 
+    try {
       let photoUrl = editForm.photo_url;
 
       // Upload new photo if selected
       if (newPhoto) {
-        const fileExt = newPhoto.name.split(".").pop();
-        const fileName = `${editingApp.id}-${Date.now()}.${fileExt}`;
+        // Delete old photo if exists
+        if (editingApp.photo_url) {
+          const match = editingApp.photo_url.match(/profile-photos\/([^?]+)/);
+          if (match) {
+            await supabase.storage.from("profile-photos").remove([match[1]]);
+          }
+        }
 
-        const { error: uploadError } = await supabase.storage
-          .from("profile-photos")
-          .upload(fileName, newPhoto, { upsert: true });
-
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabase.storage
-          .from("profile-photos")
-          .getPublicUrl(fileName);
-
-        photoUrl = urlData.publicUrl;
+        const newPhotoUrl = await uploadPhoto(newPhoto, editingApp.id);
+        if (newPhotoUrl) {
+          photoUrl = newPhotoUrl;
+        }
       }
+
+      const workTypes = Object.entries(editForm.work_types)
+        .filter(([_, selected]) => selected)
+        .map(([type]) => type as WorkType);
 
       const { error } = await supabase
         .from("applications")
@@ -406,12 +496,20 @@ const Admin = () => {
           last_name: editForm.last_name,
           city: editForm.city,
           phone: editForm.phone,
-          work_types: selectedWorkTypes,
+          work_types: workTypes,
           photo_url: photoUrl,
         })
         .eq("id", editingApp.id);
 
       if (error) throw error;
+
+      // Refresh signed URL if photo was updated
+      if (photoUrl && photoUrl !== editingApp.photo_url) {
+        const signedUrl = await getSignedUrl(photoUrl);
+        if (signedUrl) {
+          setSignedUrls((prev) => ({ ...prev, [editingApp.id]: signedUrl }));
+        }
+      }
 
       setApplications((prev) =>
         prev.map((app) =>
@@ -422,20 +520,21 @@ const Admin = () => {
                 last_name: editForm.last_name,
                 city: editForm.city,
                 phone: editForm.phone,
-                work_types: selectedWorkTypes,
+                work_types: workTypes,
                 photo_url: photoUrl,
               }
             : app
         )
       );
 
-      setEditingApp(null);
-      setNewPhoto(null);
-      setPhotoPreview(null);
       toast({
         title: "Başarılı",
         description: "Başvuru güncellendi.",
       });
+
+      setEditingApp(null);
+      setNewPhoto(null);
+      setPhotoPreview(null);
     } catch (error) {
       console.error("Error updating application:", error);
       toast({
@@ -448,255 +547,267 @@ const Admin = () => {
     }
   };
 
-  const filteredApplications = useMemo(() => {
-    return applications.filter((app) => {
-      // Text search filter
-      const matchesSearch =
-        app.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.phone.includes(searchTerm);
-
-      // City filter
-      const matchesCity =
-        cityFilter.length === 0 || cityFilter.includes(app.city.trim());
-
-      // Service filter (any match)
-      const matchesService =
-        serviceFilter.length === 0 ||
-        app.work_types.some((type) => serviceFilter.includes(type));
-
-      // Status filter
-      const matchesStatus =
-        statusFilter.length === 0 || statusFilter.includes(app.status);
-
-      // Language filter
-      const matchesLanguage =
-        languageFilter.length === 0 ||
-        (app.languages && (app.languages as LanguageEntry[]).some((l) => languageFilter.includes(l.language)));
-
-      return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage;
-    });
-  }, [applications, searchTerm, cityFilter, serviceFilter, statusFilter, languageFilter]);
-
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("tr-TR");
-  };
-
   const exportToExcel = () => {
-    // Export filtered data, not all applications
     const exportData = filteredApplications.map((app) => ({
       "Ad": app.first_name,
       "Soyad": app.last_name,
-      "Doğum Tarihi": formatDate(app.birth_date),
+      "Doğum Tarihi": new Date(app.birth_date).toLocaleDateString("tr-TR"),
       "Şehir": app.city,
       "Telefon": app.phone,
-      "Hizmet Türleri": app.work_types.map((t) => workTypeLabels[t]).join(", "),
-      "Dil Bilgisi": app.languages ? (app.languages as LanguageEntry[]).map((l) => `${l.language}-${l.level}`).join(", ") : "",
+      "Hizmetler": app.work_types.map((wt) => workTypeLabels[wt]).join(", "),
+      "Dil": app.languages 
+        ? (app.languages as LanguageEntry[]).map((l) => `${l.language}-${l.level}`).join(", ")
+        : "",
       "Durum": statusLabels[app.status],
-      "Başvuru Tarihi": formatDate(app.created_at),
+      "Başvuru Tarihi": new Date(app.created_at).toLocaleDateString("tr-TR"),
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Başvurular");
-    XLSX.writeFile(workbook, "başvuru listesi.xlsx");
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Başvurular");
+    XLSX.writeFile(wb, "basvurular.xlsx");
+
+    toast({
+      title: "Başarılı",
+      description: "Excel dosyası indirildi.",
+    });
   };
 
-  const calculateAge = (birthDate: string) => {
-    const today = new Date();
-    const birth = new Date(birthDate);
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
+  const exportActiveWorkersToWord = async () => {
+    const activeWorkers = filteredApplications.filter(
+      (app) => app.status === "active"
+    );
+
+    if (activeWorkers.length === 0) {
+      toast({
+        title: "Uyarı",
+        description: "Aktif çalışan bulunmamaktadır.",
+        variant: "destructive",
+      });
+      return;
     }
-    return age;
-  };
 
-  const exportToWord = async () => {
     try {
-      // Only export active workers
-      const activeWorkers = filteredApplications.filter((app) => app.status === "active");
-      
-      if (activeWorkers.length === 0) {
-        toast({
-          title: "Uyarı",
-          description: "Dışa aktarılacak aktif çalışan bulunamadı.",
-          variant: "destructive",
-        });
-        return;
-      }
+      const currentDate = new Date().toLocaleDateString("tr-TR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
 
-      // Fetch images for all workers with photos
-      const workerImages: Record<string, Uint8Array> = {};
-      
-      for (const worker of activeWorkers) {
-        const photoUrl = signedUrls[worker.id];
-        if (photoUrl) {
+      // Create worker sections with photos
+      const workerSections: Paragraph[] = [];
+
+      for (let i = 0; i < activeWorkers.length; i++) {
+        const worker = activeWorkers[i];
+        const age = new Date().getFullYear() - new Date(worker.birth_date).getFullYear();
+
+        // Worker header with number
+        workerSections.push(
+          new Paragraph({
+            spacing: { before: i === 0 ? 0 : 400, after: 200 },
+            children: [
+              new TextRun({
+                text: `${i + 1}. ${worker.first_name} ${worker.last_name}`,
+                bold: true,
+                size: 28,
+                color: "1F2937",
+              }),
+            ],
+          })
+        );
+
+        // Photo if available
+        if (worker.photo_url && signedUrls[worker.id]) {
           try {
-            const response = await fetch(photoUrl);
-            if (response.ok) {
-              const blob = await response.blob();
-              const arrayBuffer = await blob.arrayBuffer();
-              workerImages[worker.id] = new Uint8Array(arrayBuffer);
-            }
-          } catch (error) {
-            console.error("Error fetching image for worker:", worker.id, error);
+            const response = await fetch(signedUrls[worker.id]);
+            const blob = await response.blob();
+            const arrayBuffer = await blob.arrayBuffer();
+            const uint8Array = new Uint8Array(arrayBuffer);
+
+            workerSections.push(
+              new Paragraph({
+                spacing: { after: 200 },
+                children: [
+                  new ImageRun({
+                    data: uint8Array,
+                    transformation: {
+                      width: 120,
+                      height: 120,
+                    },
+                    type: "jpg",
+                  }),
+                ],
+              })
+            );
+          } catch (err) {
+            console.error("Error loading photo:", err);
           }
         }
-      }
 
-      const currentDate = new Date().toLocaleDateString("tr-TR");
-
-      // Helper function to create worker cell content
-      const createWorkerCellContent = (worker: Application) => {
-        const lastName = worker.last_name.charAt(0) + ".";
-        const age = calculateAge(worker.birth_date);
-        const services = worker.work_types.map((t) => workTypeLabels[t]);
-        const paragraphs: Paragraph[] = [];
-
-        // Add photo if available
-        if (workerImages[worker.id]) {
-          paragraphs.push(
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              spacing: { after: 150 },
+        // Worker details table
+        const detailsTable = new DocxTable({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: {
+            top: { style: BorderStyle.NONE },
+            bottom: { style: BorderStyle.NONE },
+            left: { style: BorderStyle.NONE },
+            right: { style: BorderStyle.NONE },
+            insideHorizontal: { style: BorderStyle.NONE },
+            insideVertical: { style: BorderStyle.NONE },
+          },
+          rows: [
+            new DocxTableRow({
               children: [
-                new ImageRun({
-                  data: workerImages[worker.id],
-                  transformation: { width: 100, height: 100 },
-                  type: "jpg",
+                new DocxTableCell({
+                  width: { size: 30, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: "Yaş:",
+                          bold: true,
+                          size: 22,
+                          color: "6B7280",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                new DocxTableCell({
+                  width: { size: 70, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: `${age} yaşında`,
+                          size: 22,
+                        }),
+                      ],
+                    }),
+                  ],
                 }),
               ],
-            })
-          );
-        }
-
-        // Name
-        paragraphs.push(
-          new Paragraph({
-            spacing: { after: 80 },
-            children: [
-              new TextRun({ text: "ADI SOYADI: ", bold: true, size: 22 }),
-              new TextRun({ text: `${worker.first_name} ${lastName}`, size: 22 }),
-            ],
-          })
-        );
-
-        // Age
-        paragraphs.push(
-          new Paragraph({
-            spacing: { after: 80 },
-            children: [
-              new TextRun({ text: "YAŞ: ", bold: true, size: 22 }),
-              new TextRun({ text: `${age}`, size: 22 }),
-            ],
-          })
-        );
-
-        // City
-        paragraphs.push(
-          new Paragraph({
-            spacing: { after: 80 },
-            children: [
-              new TextRun({ text: "BÖLGE: ", bold: true, size: 22 }),
-              new TextRun({ text: worker.city, size: 22 }),
-            ],
-          })
-        );
-
-        // Services header
-        paragraphs.push(
-          new Paragraph({
-            spacing: { after: 50 },
-            children: [
-              new TextRun({ text: "HİZMET ALANLARI:", bold: true, size: 22 }),
-            ],
-          })
-        );
-
-        // Service items
-        services.forEach((service) => {
-          paragraphs.push(
-            new Paragraph({
-              spacing: { after: 30 },
-              bullet: { level: 0 },
-              children: [new TextRun({ text: service, size: 20 })],
-            })
-          );
-        });
-
-        return paragraphs;
-      };
-
-      // Create worker sections with 2 workers per row
-      const workerSections: (Paragraph | DocxTable)[] = [];
-
-      // Process workers in pairs
-      for (let i = 0; i < activeWorkers.length; i += 2) {
-        const worker1 = activeWorkers[i];
-        const worker2 = activeWorkers[i + 1]; // May be undefined if odd number
-
-        const row = new DocxTableRow({
-          children: [
-            // First worker cell
-            new DocxTableCell({
-              width: { size: 50, type: WidthType.PERCENTAGE },
-              verticalAlign: VerticalAlign.TOP,
-              margins: {
-                top: 150,
-                bottom: 150,
-                left: 100,
-                right: 100,
-              },
-              borders: {
-                top: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-                bottom: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-                left: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-                right: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-              },
-              children: createWorkerCellContent(worker1),
             }),
-            // Second worker cell (or empty)
-            new DocxTableCell({
-              width: { size: 50, type: WidthType.PERCENTAGE },
-              verticalAlign: VerticalAlign.TOP,
-              margins: {
-                top: 150,
-                bottom: 150,
-                left: 100,
-                right: 100,
-              },
-              borders: {
-                top: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-                bottom: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-                left: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-                right: { style: BorderStyle.SINGLE, size: 1, color: "DDDDDD" },
-              },
-              children: worker2 
-                ? createWorkerCellContent(worker2) 
-                : [new Paragraph({ children: [] })],
+            new DocxTableRow({
+              children: [
+                new DocxTableCell({
+                  width: { size: 30, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: "Şehir:",
+                          bold: true,
+                          size: 22,
+                          color: "6B7280",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                new DocxTableCell({
+                  width: { size: 70, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: worker.city,
+                          size: 22,
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            new DocxTableRow({
+              children: [
+                new DocxTableCell({
+                  width: { size: 30, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: "Telefon:",
+                          bold: true,
+                          size: 22,
+                          color: "6B7280",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                new DocxTableCell({
+                  width: { size: 70, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: worker.phone,
+                          size: 22,
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+            new DocxTableRow({
+              children: [
+                new DocxTableCell({
+                  width: { size: 30, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: "Hizmetler:",
+                          bold: true,
+                          size: 22,
+                          color: "6B7280",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                new DocxTableCell({
+                  width: { size: 70, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: worker.work_types
+                            .map((wt) => workTypeLabels[wt])
+                            .join(", "),
+                          size: 22,
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
             }),
           ],
         });
 
-        const workerPairTable = new DocxTable({
-          width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: [row],
-        });
-
-        // Add spacing between rows
-        if (i > 0) {
-          workerSections.push(
-            new Paragraph({
-              spacing: { before: 200 },
-              children: [],
-            })
-          );
-        }
-
-        workerSections.push(workerPairTable);
+        workerSections.push(
+          new Paragraph({
+            children: [],
+          })
+        );
+        workerSections.push(
+          new Paragraph({
+            spacing: { after: 100 },
+            children: [],
+          })
+        );
       }
 
       const doc = new Document({
@@ -773,7 +884,7 @@ const Admin = () => {
                 spacing: { after: 50 },
                 children: [
                   new TextRun({
-                    text: "Telefon: +90 (212) 123 45 67",
+                    text: "Telefon: 0 533 543 32 11",
                     size: 22,
                   }),
                 ],
@@ -783,7 +894,7 @@ const Admin = () => {
                 spacing: { after: 50 },
                 children: [
                   new TextRun({
-                    text: "E-posta: info@vefahizmetleri.com",
+                    text: "E-posta: bilgi@vefahizmetleri.com",
                     size: 22,
                   }),
                 ],
@@ -793,19 +904,18 @@ const Admin = () => {
                 spacing: { after: 50 },
                 children: [
                   new TextRun({
-                    text: "Adres: İstanbul, Türkiye",
+                    text: "Adres: 604/1 Sokak. No:21 41650 Gölcük / Kocaeli",
                     size: 22,
                   }),
                 ],
               }),
               new Paragraph({
                 alignment: AlignmentType.CENTER,
-                spacing: { before: 200 },
+                spacing: { after: 200 },
                 children: [
                   new TextRun({
                     text: "www.vefahizmetleri.com",
-                    bold: true,
-                    size: 24,
+                    size: 22,
                     color: "2563EB",
                   }),
                 ],
@@ -841,6 +951,22 @@ const Admin = () => {
 
   const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0;
 
+  const filteredApplications = applications.filter((app) => {
+    const matchesSearch =
+      app.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.phone.includes(searchTerm);
+    
+    const matchesCity = cityFilter.length === 0 || cityFilter.includes(app.city.trim());
+    const matchesService = serviceFilter.length === 0 || app.work_types.some((wt) => serviceFilter.includes(wt));
+    const matchesStatus = statusFilter.length === 0 || statusFilter.includes(app.status);
+    const matchesLanguage = languageFilter.length === 0 || 
+      (app.languages && (app.languages as LanguageEntry[]).some((l) => languageFilter.includes(l.language)));
+
+    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage;
+  });
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -850,7 +976,7 @@ const Admin = () => {
   }
 
   if (!isAdmin) {
-    return null; // Will redirect via hook
+    return null;
   }
 
   return (
@@ -876,333 +1002,453 @@ const Admin = () => {
                 className="pl-9 w-64"
               />
             </div>
-            <Button variant="outline" onClick={exportToExcel}>
-              <Download className="w-4 h-4 mr-2" />
-              Excel {hasActiveFilters && `(${filteredApplications.length})`}
-            </Button>
-            <Button variant="outline" onClick={exportToWord}>
-              <FileText className="w-4 h-4 mr-2" />
-              Word {hasActiveFilters && `(${filteredApplications.filter(a => a.status === "active").length})`}
-            </Button>
-            {hasActiveFilters && (
-              <Button variant="outline" onClick={clearAllFilters}>
-                <X className="w-4 h-4 mr-2" />
-                Filtreleri Temizle
-              </Button>
-            )}
-            <Button variant="outline" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-2" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Download className="w-4 h-4" />
+                  Dışa Aktar
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuCheckboxItem
+                  checked={false}
+                  onCheckedChange={() => exportToExcel()}
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Excel'e Aktar
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={false}
+                  onCheckedChange={() => exportActiveWorkersToWord()}
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  Aktif Çalışanları Word'e Aktar
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" onClick={handleLogout} className="gap-2">
+              <LogOut className="w-4 h-4" />
               Çıkış
             </Button>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {[
-            { label: "Toplam", count: applications.length, color: "bg-primary" },
-            { label: "Beklemede", count: applications.filter((a) => a.status === "pending").length, color: "bg-yellow-500" },
-            { label: "Aktif", count: applications.filter((a) => a.status === "active").length, color: "bg-blue-500" },
-            { label: "Pasif", count: applications.filter((a) => a.status === "inactive").length, color: "bg-gray-500" },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="bg-card rounded-xl p-4 border border-border"
-            >
-              <div className={`w-2 h-2 rounded-full ${stat.color} mb-2`} />
-              <p className="text-2xl font-bold text-foreground">{stat.count}</p>
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+          <div className="bg-card rounded-xl p-4 border border-border">
+            <p className="text-sm text-muted-foreground">Toplam</p>
+            <p className="text-2xl font-bold">{applications.length}</p>
+          </div>
+          <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
+            <p className="text-sm text-yellow-700">Beklemede</p>
+            <p className="text-2xl font-bold text-yellow-800">
+              {applications.filter((a) => a.status === "pending").length}
+            </p>
+          </div>
+          <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
+            <p className="text-sm text-blue-700">Aktif</p>
+            <p className="text-2xl font-bold text-blue-800">
+              {applications.filter((a) => a.status === "active").length}
+            </p>
+          </div>
+          <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+            <p className="text-sm text-gray-700">Pasif</p>
+            <p className="text-2xl font-bold text-gray-800">
+              {applications.filter((a) => a.status === "inactive").length}
+            </p>
+          </div>
+          <div className="bg-red-50 rounded-xl p-4 border border-red-200">
+            <p className="text-sm text-red-700">Reddedilen</p>
+            <p className="text-2xl font-bold text-red-800">
+              {applications.filter((a) => a.status === "rejected").length}
+            </p>
+          </div>
         </div>
 
-        {/* Table */}
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        {/* Filter Pills */}
+        {hasActiveFilters && (
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <span className="text-sm text-muted-foreground">Aktif filtreler:</span>
+            {cityFilter.map((city) => (
+              <Badge key={city} variant="secondary" className="gap-1">
+                {city}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() => setCityFilter(cityFilter.filter((c) => c !== city))}
+                />
+              </Badge>
+            ))}
+            {serviceFilter.map((service) => (
+              <Badge key={service} variant="secondary" className="gap-1">
+                {workTypeLabels[service]}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() =>
+                    setServiceFilter(serviceFilter.filter((s) => s !== service))
+                  }
+                />
+              </Badge>
+            ))}
+            {statusFilter.map((status) => (
+              <Badge key={status} variant="secondary" className="gap-1">
+                {statusLabels[status]}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() =>
+                    setStatusFilter(statusFilter.filter((s) => s !== status))
+                  }
+                />
+              </Badge>
+            ))}
+            {languageFilter.map((lang) => (
+              <Badge key={lang} variant="secondary" className="gap-1">
+                {lang}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() =>
+                    setLanguageFilter(languageFilter.filter((l) => l !== lang))
+                  }
+                />
+              </Badge>
+            ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearAllFilters}
+              className="text-xs"
+            >
+              Tümünü Temizle
+            </Button>
           </div>
-        ) : (
-          <div className="bg-card rounded-xl border border-border overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fotoğraf</TableHead>
-                  <TableHead>Ad Soyad</TableHead>
-                  <TableHead>Doğum Tarihi</TableHead>
-                  <TableHead>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
-                          Şehir
-                          <ChevronDown className="ml-1 h-4 w-4" />
-                          {cityFilter.length > 0 && (
-                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
-                              {cityFilter.length}
-                            </Badge>
-                          )}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-56 max-h-64 overflow-y-auto bg-popover">
-                        <DropdownMenuCheckboxItem
-                          checked={cityFilter.length === 0}
-                          onCheckedChange={() => setCityFilter([])}
-                        >
-                          Tümü
-                        </DropdownMenuCheckboxItem>
-                        <DropdownMenuSeparator />
-                        {uniqueCities.map((city) => (
-                          <DropdownMenuCheckboxItem
-                            key={city}
-                            checked={cityFilter.includes(city)}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                setCityFilter([...cityFilter, city]);
-                              } else {
-                                setCityFilter(cityFilter.filter((c) => c !== city));
-                              }
-                            }}
-                          >
-                            {city}
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableHead>
-                  <TableHead>Telefon</TableHead>
-                  <TableHead>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
-                          Hizmet
-                          <ChevronDown className="ml-1 h-4 w-4" />
-                          {serviceFilter.length > 0 && (
-                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
-                              {serviceFilter.length}
-                            </Badge>
-                          )}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-64 bg-popover">
-                        <DropdownMenuCheckboxItem
-                          checked={serviceFilter.length === 0}
-                          onCheckedChange={() => setServiceFilter([])}
-                        >
-                          Tümü
-                        </DropdownMenuCheckboxItem>
-                        <DropdownMenuSeparator />
-                        {allWorkTypes.map((type) => (
-                          <DropdownMenuCheckboxItem
-                            key={type}
-                            checked={serviceFilter.includes(type)}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                setServiceFilter([...serviceFilter, type]);
-                              } else {
-                                setServiceFilter(serviceFilter.filter((t) => t !== type));
-                              }
-                            }}
-                          >
-                            {workTypeLabels[type]}
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableHead>
-                  <TableHead>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
-                          Dil
-                          <ChevronDown className="ml-1 h-4 w-4" />
-                          {languageFilter.length > 0 && (
-                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
-                              {languageFilter.length}
-                            </Badge>
-                          )}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-56 max-h-64 overflow-y-auto bg-popover">
-                        <DropdownMenuCheckboxItem
-                          checked={languageFilter.length === 0}
-                          onCheckedChange={() => setLanguageFilter([])}
-                        >
-                          Tümü
-                        </DropdownMenuCheckboxItem>
-                        <DropdownMenuSeparator />
-                        {uniqueLanguages.map((lang) => (
-                          <DropdownMenuCheckboxItem
-                            key={lang}
-                            checked={languageFilter.includes(lang)}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                setLanguageFilter([...languageFilter, lang]);
-                              } else {
-                                setLanguageFilter(languageFilter.filter((l) => l !== lang));
-                              }
-                            }}
-                          >
-                            {lang}
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableHead>
-                  <TableHead>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 px-2 -ml-2 font-medium">
-                          Durum
-                          <ChevronDown className="ml-1 h-4 w-4" />
-                          {statusFilter.length > 0 && (
-                            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
-                              {statusFilter.length}
-                            </Badge>
-                          )}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-48 bg-popover">
-                        <DropdownMenuCheckboxItem
-                          checked={statusFilter.length === 0}
-                          onCheckedChange={() => setStatusFilter([])}
-                        >
-                          Tümü
-                        </DropdownMenuCheckboxItem>
-                        <DropdownMenuSeparator />
-                        {allStatuses.map((status) => (
-                          <DropdownMenuCheckboxItem
-                            key={status}
-                            checked={statusFilter.includes(status)}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                setStatusFilter([...statusFilter, status]);
-                              } else {
-                                setStatusFilter(statusFilter.filter((s) => s !== status));
-                              }
-                            }}
-                          >
-                            <Badge className={`${statusColors[status]} mr-2`}>
-                              {statusLabels[status]}
-                            </Badge>
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableHead>
-                  <TableHead>Tarih</TableHead>
-                  <TableHead className="text-right">İşlemler</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredApplications.length === 0 ? (
+        )}
+
+        {/* Table */}
+        <div className="bg-card rounded-xl border border-border overflow-hidden">
+          {loading ? (
+            <div className="flex items-center justify-center p-12">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
-                      Başvuru bulunamadı.
-                    </TableCell>
+                    <TableHead>Fotoğraf</TableHead>
+                    <TableHead>Ad Soyad</TableHead>
+                    <TableHead>Doğum Tarihi</TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              cityFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Şehir
+                            <Filter className="w-3 h-3" />
+                            {cityFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {cityFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto">
+                          {uniqueCities.map((city) => (
+                            <DropdownMenuCheckboxItem
+                              key={city}
+                              checked={cityFilter.includes(city)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setCityFilter([...cityFilter, city]);
+                                } else {
+                                  setCityFilter(cityFilter.filter((c) => c !== city));
+                                }
+                              }}
+                            >
+                              {city}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {cityFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setCityFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
+                    <TableHead>Telefon</TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              serviceFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Hizmetler
+                            <Filter className="w-3 h-3" />
+                            {serviceFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {serviceFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56">
+                          {allWorkTypes.map((wt) => (
+                            <DropdownMenuCheckboxItem
+                              key={wt}
+                              checked={serviceFilter.includes(wt)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setServiceFilter([...serviceFilter, wt]);
+                                } else {
+                                  setServiceFilter(serviceFilter.filter((s) => s !== wt));
+                                }
+                              }}
+                            >
+                              {workTypeLabels[wt]}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {serviceFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setServiceFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              languageFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Dil
+                            <Filter className="w-3 h-3" />
+                            {languageFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {languageFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto">
+                          {uniqueLanguages.map((lang) => (
+                            <DropdownMenuCheckboxItem
+                              key={lang}
+                              checked={languageFilter.includes(lang)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setLanguageFilter([...languageFilter, lang]);
+                                } else {
+                                  setLanguageFilter(languageFilter.filter((l) => l !== lang));
+                                }
+                              }}
+                            >
+                              {lang}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {languageFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setLanguageFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              statusFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Durum
+                            <Filter className="w-3 h-3" />
+                            {statusFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {statusFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56">
+                          {allStatuses.map((status) => (
+                            <DropdownMenuCheckboxItem
+                              key={status}
+                              checked={statusFilter.includes(status)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setStatusFilter([...statusFilter, status]);
+                                } else {
+                                  setStatusFilter(statusFilter.filter((s) => s !== status));
+                                }
+                              }}
+                            >
+                              {statusLabels[status]}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {statusFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setStatusFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
+                    <TableHead>İşlemler</TableHead>
                   </TableRow>
-                ) : (
-                  filteredApplications.map((app) => (
+                </TableHeader>
+                <TableBody>
+                  {filteredApplications.map((app) => (
                     <TableRow key={app.id}>
                       <TableCell>
-                        <div className="w-10 h-10 rounded-full bg-muted overflow-hidden">
-                          {(signedUrls[app.id] || app.photo_url) ? (
-                            <img
-                              src={signedUrls[app.id] || app.photo_url || ''}
-                              alt={app.first_name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).style.display = 'none';
-                              }}
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-sm font-medium text-muted-foreground">
-                              {app.first_name.charAt(0)}
-                            </div>
-                          )}
-                        </div>
+                        {signedUrls[app.id] ? (
+                          <img
+                            src={signedUrls[app.id]}
+                            alt={`${app.first_name} ${app.last_name}`}
+                            className="w-12 h-12 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                            <span className="text-lg font-medium text-muted-foreground">
+                              {app.first_name[0]}
+                            </span>
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="font-medium">
                         {app.first_name} {app.last_name}
                       </TableCell>
-                      <TableCell>{formatDate(app.birth_date)}</TableCell>
+                      <TableCell>
+                        {new Date(app.birth_date).toLocaleDateString("tr-TR")}
+                      </TableCell>
                       <TableCell>{app.city}</TableCell>
                       <TableCell>{app.phone}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          {app.work_types.map((type) => (
-                            <Badge key={type} variant="secondary" className="text-xs">
-                              {workTypeLabels[type]}
+                          {app.work_types.slice(0, 2).map((wt) => (
+                            <Badge key={wt} variant="outline" className="text-xs">
+                              {workTypeLabels[wt]}
                             </Badge>
                           ))}
+                          {app.work_types.length > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{app.work_types.length - 2}
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {app.languages && (app.languages as LanguageEntry[]).map((lang, idx) => (
-                            <Badge key={idx} variant="outline" className="text-xs">
-                              {lang.language}-{lang.level}
-                            </Badge>
-                          ))}
-                        </div>
+                        {app.languages && (app.languages as LanguageEntry[]).length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {(app.languages as LanguageEntry[]).slice(0, 2).map((l, i) => (
+                              <Badge key={i} variant="outline" className="text-xs">
+                                {l.language}-{l.level}
+                              </Badge>
+                            ))}
+                            {(app.languages as LanguageEntry[]).length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{(app.languages as LanguageEntry[]).length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">-</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge className={statusColors[app.status]}>
                           {statusLabels[app.status]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatDate(app.created_at)}
-                      </TableCell>
                       <TableCell>
-                        <div className="flex items-center justify-end gap-1">
-                          {/* Onay butonu: sadece pending durumundakiler için göster */}
+                        <div className="flex items-center gap-1">
                           {app.status === "pending" && (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => updateStatus(app.id, "active")}
+                                title="Aktif Yap"
+                              >
+                                <CheckCircle className="w-4 h-4 text-green-600" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => updateStatus(app.id, "rejected")}
+                                title="Reddet"
+                              >
+                                <XCircle className="w-4 h-4 text-red-600" />
+                              </Button>
+                            </>
+                          )}
+                          {app.status === "active" && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => updateStatus(app.id, "inactive")}
+                              title="Pasif Yap"
+                            >
+                              <EyeOff className="w-4 h-4 text-gray-600" />
+                            </Button>
+                          )}
+                          {app.status === "inactive" && (
                             <Button
                               size="icon"
                               variant="ghost"
                               onClick={() => updateStatus(app.id, "active")}
-                              title="Onayla ve Aktif Yap"
+                              title="Aktif Yap"
                             >
-                              <CheckCircle className="w-4 h-4 text-green-600" />
-                            </Button>
-                          )}
-                          {/* Reddet butonu: sadece pending durumundakiler için göster */}
-                          {app.status === "pending" && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => updateStatus(app.id, "rejected")}
-                              title="Reddet"
-                            >
-                              <XCircle className="w-4 h-4 text-red-600" />
-                            </Button>
-                          )}
-                          {/* Aktif/Pasif butonu: sadece onaylanmış başvurular için göster */}
-                          {(app.status === "approved" || app.status === "active" || app.status === "inactive") && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() =>
-                                updateStatus(
-                                  app.id,
-                                  app.status === "active" ? "inactive" : "active"
-                                )
-                              }
-                              title={app.status === "active" ? "Pasife Al" : "Aktif Yap"}
-                            >
-                              {app.status === "active" ? (
-                                <EyeOff className="w-4 h-4 text-gray-600" />
-                              ) : (
-                                <Eye className="w-4 h-4 text-blue-600" />
-                              )}
+                              <Eye className="w-4 h-4 text-blue-600" />
                             </Button>
                           )}
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => openEditDialog(app)}
+                            onClick={() => startEditing(app)}
                             title="Düzenle"
                           >
-                            <Edit className="w-4 h-4 text-primary" />
+                            <Edit className="w-4 h-4" />
                           </Button>
                           <Button
                             size="icon"
@@ -1210,34 +1456,67 @@ const Admin = () => {
                             onClick={() => setDeletingApp(app)}
                             title="Sil"
                           >
-                            <Trash2 className="w-4 h-4 text-destructive" />
+                            <Trash2 className="w-4 h-4 text-red-600" />
                           </Button>
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Edit Dialog */}
       <Dialog open={!!editingApp} onOpenChange={() => setEditingApp(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Başvuruyu Düzenle</DialogTitle>
+            <DialogTitle>Başvuru Düzenle</DialogTitle>
             <DialogDescription>
-              Başvuru bilgilerini güncelleyin.
+              Başvuru bilgilerini güncelleyin
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4">
+            {/* Photo Upload */}
+            <div className="flex flex-col items-center gap-4">
+              <div className="relative">
+                {photoPreview ? (
+                  <img
+                    src={photoPreview}
+                    alt="Preview"
+                    className="w-24 h-24 rounded-full object-cover border-2 border-border"
+                  />
+                ) : (
+                  <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center">
+                    <span className="text-2xl font-medium text-muted-foreground">
+                      {editForm.first_name[0]}
+                    </span>
+                  </div>
+                )}
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  className="absolute bottom-0 right-0 rounded-full w-8 h-8"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="w-4 h-4" />
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="hidden"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-first-name">Ad</Label>
+                <Label>Ad</Label>
                 <Input
-                  id="edit-first-name"
                   value={editForm.first_name}
                   onChange={(e) =>
                     setEditForm({ ...editForm, first_name: e.target.value })
@@ -1245,9 +1524,8 @@ const Admin = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-last-name">Soyad</Label>
+                <Label>Soyad</Label>
                 <Input
-                  id="edit-last-name"
                   value={editForm.last_name}
                   onChange={(e) =>
                     setEditForm({ ...editForm, last_name: e.target.value })
@@ -1256,9 +1534,8 @@ const Admin = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-city">Şehir</Label>
+              <Label>Şehir</Label>
               <Input
-                id="edit-city"
                 value={editForm.city}
                 onChange={(e) =>
                   setEditForm({ ...editForm, city: e.target.value })
@@ -1266,9 +1543,8 @@ const Admin = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-phone">Telefon</Label>
+              <Label>Telefon</Label>
               <Input
-                id="edit-phone"
                 value={editForm.phone}
                 onChange={(e) =>
                   setEditForm({ ...editForm, phone: e.target.value })
@@ -1277,99 +1553,32 @@ const Admin = () => {
             </div>
             <div className="space-y-2">
               <Label>Hizmet Türleri</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {(["child_care", "mother_care", "father_care", "hospital_companion", "apartment_cleaning", "office_cleaning", "post_construction_cleaning"] as WorkType[]).map(
-                  (type) => (
-                    <label
-                      key={type}
-                      className="flex items-center gap-2 cursor-pointer"
-                    >
-                      <Checkbox
-                        checked={editForm.work_types[type]}
-                        onCheckedChange={(checked) =>
-                          setEditForm({
-                            ...editForm,
-                            work_types: {
-                              ...editForm.work_types,
-                              [type]: !!checked,
-                            },
-                          })
-                        }
-                      />
-                      <span className="text-sm">{workTypeLabels[type]}</span>
+              <div className="grid grid-cols-1 gap-2">
+                {Object.entries(workTypeLabels).map(([key, label]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <Checkbox
+                      id={key}
+                      checked={editForm.work_types[key as WorkType]}
+                      onCheckedChange={(checked) =>
+                        setEditForm({
+                          ...editForm,
+                          work_types: {
+                            ...editForm.work_types,
+                            [key]: !!checked,
+                          },
+                        })
+                      }
+                    />
+                    <label htmlFor={key} className="text-sm cursor-pointer">
+                      {label}
                     </label>
-                  )
-                )}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Fotoğraf</Label>
-              <div className="flex items-start gap-4">
-                {/* Current/New Photo Preview */}
-                <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden relative shrink-0">
-                  {photoPreview ? (
-                    <>
-                      <img
-                        src={photoPreview}
-                        alt="Yeni fotoğraf"
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={removeNewPhoto}
-                        className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </>
-                  ) : editForm.photo_url ? (
-                    <>
-                      <img
-                        src={editForm.photo_url}
-                        alt="Mevcut fotoğraf"
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={removeExistingPhoto}
-                        className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      <Upload className="w-6 h-6" />
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoChange}
-                    className="hidden"
-                    id="edit-photo-input"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Fotoğraf Değiştir
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    JPG, PNG veya WebP formatında
-                  </p>
-                </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingApp(null)} disabled={uploadingPhoto}>
+            <Button variant="outline" onClick={() => setEditingApp(null)}>
               İptal
             </Button>
             <Button onClick={saveEdit} disabled={uploadingPhoto}>
@@ -1392,7 +1601,8 @@ const Admin = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Başvuruyu Sil</AlertDialogTitle>
             <AlertDialogDescription>
-              Bu başvuruyu silmek istediğinizden emin misiniz? Bu işlem geri
+              {deletingApp?.first_name} {deletingApp?.last_name} adlı kişinin
+              başvurusunu silmek istediğinizden emin misiniz? Bu işlem geri
               alınamaz.
             </AlertDialogDescription>
           </AlertDialogHeader>
