@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Phone, Baby, Heart, Loader2, User, Globe } from "lucide-react";
+import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
+
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
 
@@ -37,6 +39,13 @@ const workTypeLabels: Record<WorkType, string> = {
   office_cleaning: "Ofis temizliği",
   post_construction_cleaning: "İnşaat sonrası temizlik"
 };
+
+const allWorkTypes: WorkType[] = [
+  "child_care", "mother_care", "father_care", "hospital_companion",
+  "apartment_cleaning", "office_cleaning", "post_construction_cleaning"
+];
+const allGenders: Gender[] = ["female", "male"];
+
 const getCategoryIcon = (workTypes: WorkType[]) => {
   if (workTypes.includes("child_care")) return Baby;
   return Heart;
@@ -55,10 +64,14 @@ const maskName = (lastName: string) => {
   if (lastName.length <= 1) return lastName + "*****";
   return lastName.charAt(0) + "*****";
 };
+
 const Workers = () => {
   const navigate = useNavigate();
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedWorkTypes, setSelectedWorkTypes] = useState<WorkType[]>([]);
+  const [selectedGenders, setSelectedGenders] = useState<Gender[]>([]);
+
   useEffect(() => {
     fetchWorkers();
   }, []);
@@ -105,6 +118,40 @@ const Workers = () => {
       setLoading(false);
     }
   };
+
+  const toggleWorkType = (workType: WorkType) => {
+    setSelectedWorkTypes(prev =>
+      prev.includes(workType)
+        ? prev.filter(w => w !== workType)
+        : [...prev, workType]
+    );
+  };
+
+  const toggleGender = (gender: Gender) => {
+    setSelectedGenders(prev =>
+      prev.includes(gender)
+        ? prev.filter(g => g !== gender)
+        : [...prev, gender]
+    );
+  };
+
+  const clearFilters = () => {
+    setSelectedWorkTypes([]);
+    setSelectedGenders([]);
+  };
+
+  const filteredWorkers = useMemo(() => {
+    return workers.filter(worker => {
+      const matchesWorkType = selectedWorkTypes.length === 0 ||
+        worker.work_types.some(wt => selectedWorkTypes.includes(wt));
+      const matchesGender = selectedGenders.length === 0 ||
+        (worker.gender && selectedGenders.includes(worker.gender));
+      return matchesWorkType && matchesGender;
+    });
+  }, [workers, selectedWorkTypes, selectedGenders]);
+
+  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedGenders.length > 0;
+
   if (loading) {
     return <div className="min-h-screen bg-background">
         <Navbar />
@@ -113,21 +160,77 @@ const Workers = () => {
         </div>
       </div>;
   }
+
   return <div className="min-h-screen bg-background">
       <Navbar />
       
       <div className="container mx-auto px-4 pt-28 pb-16">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">Çalışanlarımızın Profilleri</h1>
           <p className="text-muted-foreground text-lg">
             İhtiyacınıza uygun, referanslı ve güvenilir çalışanları buradan inceleyebilirsiniz.
           </p>
         </div>
 
+        {/* Filters */}
+        <div className="bg-card rounded-xl p-6 mb-8 border" style={{ boxShadow: "var(--card-shadow)" }}>
+          <div className="flex items-center gap-2 mb-4">
+            <Filter className="w-5 h-5 text-primary" />
+            <h2 className="font-semibold text-foreground">Filtrele</h2>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="ml-auto text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4 mr-1" />
+                Filtreleri Temizle
+              </Button>
+            )}
+          </div>
+
+          {/* Gender Filter */}
+          <div className="mb-4">
+            <p className="text-sm font-medium text-muted-foreground mb-2">Cinsiyet</p>
+            <div className="flex flex-wrap gap-2">
+              {allGenders.map(gender => (
+                <Badge
+                  key={gender}
+                  variant={selectedGenders.includes(gender) ? "default" : "outline"}
+                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                  onClick={() => toggleGender(gender)}
+                >
+                  {genderLabels[gender]}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {/* Work Type Filter */}
+          <div>
+            <p className="text-sm font-medium text-muted-foreground mb-2">Çalışma Şekli</p>
+            <div className="flex flex-wrap gap-2">
+              {allWorkTypes.map(workType => (
+                <Badge
+                  key={workType}
+                  variant={selectedWorkTypes.includes(workType) ? "default" : "outline"}
+                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                  onClick={() => toggleWorkType(workType)}
+                >
+                  {workTypeLabels[workType]}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {/* Results count */}
+          {hasActiveFilters && (
+            <p className="text-sm text-muted-foreground mt-4">
+              {filteredWorkers.length} sonuç bulundu
+            </p>
+          )}
+        </div>
+
         {/* Workers Grid */}
-        {workers.length > 0 ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {workers.map(worker => {
+        {filteredWorkers.length > 0 ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredWorkers.map(worker => {
           const CategoryIcon = getCategoryIcon(worker.work_types);
           return <Card key={worker.id} className="group overflow-hidden border-0 bg-card transition-all duration-300 hover:-translate-y-1" style={{
             boxShadow: "var(--card-shadow)"
