@@ -11,7 +11,7 @@ const Index = () => {
     {
       icon: Clock,
       title: "Hızlı Eşleşme",
-      description: "İhtiyacınıza uygun bakıcıyı anında bulun.",
+      description: "İhtiyacınıza uygun çalışanı anında bulun.",
     },
     {
       icon: Star,
