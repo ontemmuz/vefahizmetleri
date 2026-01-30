@@ -42,6 +42,8 @@ const Apply = () => {
   const [selectedLevel, setSelectedLevel] = useState<string>("");
   // Honeypot field for bot detection
   const [honeypot, setHoneypot] = useState("");
+  // Math CAPTCHA for additional security
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
   const [formData, setFormData] = useState({
     firstName: "",
@@ -124,7 +126,22 @@ const Apply = () => {
     }
   };
 
+  const validateCaptcha = (answer: string): boolean => {
+    const normalizedAnswer = answer.trim().toLowerCase();
+    return normalizedAnswer === "7" || normalizedAnswer === "yedi";
+  };
+
   const validateForm = (): boolean => {
+    // CAPTCHA validation
+    if (!validateCaptcha(captchaAnswer)) {
+      toast({
+        title: "Güvenlik sorusu hatalı",
+        description: "Başvuru formunu göndermek için işlemin sonucunu doğru giriniz!",
+        variant: "destructive",
+      });
+      return false;
+    }
+
     // Phone validation (10-11 digits only)
     const phoneDigits = formData.phone.replace(/\D/g, '');
     if (phoneDigits.length < 10 || phoneDigits.length > 11) {
@@ -574,6 +591,20 @@ const Apply = () => {
                       ))}
                     </div>
                   )}
+                </div>
+
+                {/* Math CAPTCHA */}
+                <div className="space-y-2">
+                  <Label htmlFor="captcha">
+                    Üç + 4 = ? <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="captcha"
+                    placeholder="Cevabınızı yazın"
+                    value={captchaAnswer}
+                    onChange={(e) => setCaptchaAnswer(e.target.value)}
+                    required
+                  />
                 </div>
 
                 {/* Submit Button */}
