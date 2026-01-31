@@ -79,6 +79,7 @@ import { supabase } from "@/integrations/supabase/client";
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
+type SmokingStatus = "smoker" | "non_smoker";
 
 interface LanguageEntry {
   language: string;
@@ -93,6 +94,7 @@ interface Application {
   city: string;
   phone: string;
   gender: Gender;
+  smoking: SmokingStatus;
   work_types: WorkType[];
   photo_url: string | null;
   status: ApplicationStatus;
@@ -132,6 +134,11 @@ const genderLabels: Record<Gender, string> = {
   male: "Erkek",
 };
 
+const smokingLabels: Record<SmokingStatus, string> = {
+  smoker: "Sigara İçiyor",
+  non_smoker: "Sigara İçmiyor",
+};
+
 const Admin = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -153,6 +160,7 @@ const Admin = () => {
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus[]>([]);
   const [languageFilter, setLanguageFilter] = useState<string[]>([]);
   const [genderFilter, setGenderFilter] = useState<Gender[]>([]);
+  const [smokingFilter, setSmokingFilter] = useState<SmokingStatus[]>([]);
   
   const [editForm, setEditForm] = useState({
     first_name: "",
@@ -161,6 +169,7 @@ const Admin = () => {
     city: "",
     phone: "",
     gender: "female" as Gender,
+    smoking: "non_smoker" as SmokingStatus,
     work_types: {
       child_care: false,
       mother_care: false,
@@ -285,6 +294,9 @@ const Admin = () => {
 
   // Get all genders
   const allGenders: Gender[] = ["female", "male"];
+
+  // Get all smoking statuses
+  const allSmokingStatuses: SmokingStatus[] = ["non_smoker", "smoker"];
 
   useEffect(() => {
     if (isAdmin) {
@@ -440,6 +452,7 @@ const Admin = () => {
       city: app.city,
       phone: app.phone,
       gender: app.gender,
+      smoking: app.smoking || "non_smoker",
       work_types: {
         child_care: app.work_types.includes("child_care"),
         mother_care: app.work_types.includes("mother_care"),
@@ -538,6 +551,7 @@ const Admin = () => {
           city: editForm.city,
           phone: editForm.phone,
           gender: editForm.gender,
+          smoking: editForm.smoking,
           work_types: workTypes,
           languages: JSON.parse(JSON.stringify(editForm.languages)),
           photo_url: photoUrl,
@@ -565,6 +579,7 @@ const Admin = () => {
                 city: editForm.city,
                 phone: editForm.phone,
                 gender: editForm.gender,
+                smoking: editForm.smoking,
                 work_types: workTypes,
                 languages: editForm.languages,
                 photo_url: photoUrl,
@@ -599,6 +614,7 @@ const Admin = () => {
       "Soyad": app.last_name,
       "Doğum Tarihi": new Date(app.birth_date).toLocaleDateString("tr-TR"),
       "Cinsiyet": app.gender ? genderLabels[app.gender] : "",
+      "Sigara": app.smoking ? smokingLabels[app.smoking] : "",
       "Şehir": app.city,
       "Telefon": app.phone,
       "Hizmetler": app.work_types.map((wt) => workTypeLabels[wt]).join(", "),
@@ -960,9 +976,10 @@ const Admin = () => {
     setStatusFilter([]);
     setLanguageFilter([]);
     setGenderFilter([]);
+    setSmokingFilter([]);
   };
 
-  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0 || genderFilter.length > 0;
+  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0 || genderFilter.length > 0 || smokingFilter.length > 0;
 
   const filteredApplications = applications.filter((app) => {
     const matchesSearch =
@@ -977,8 +994,9 @@ const Admin = () => {
     const matchesLanguage = languageFilter.length === 0 || 
       (app.languages && (app.languages as LanguageEntry[]).some((l) => languageFilter.includes(l.language)));
     const matchesGender = genderFilter.length === 0 || genderFilter.includes(app.gender);
+    const matchesSmoking = smokingFilter.length === 0 || smokingFilter.includes(app.smoking);
 
-    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage && matchesGender;
+    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage && matchesGender && matchesSmoking;
   });
 
   if (authLoading) {
@@ -1133,6 +1151,17 @@ const Admin = () => {
                   className="w-3 h-3 cursor-pointer"
                   onClick={() =>
                     setGenderFilter(genderFilter.filter((g) => g !== gender))
+                  }
+                />
+              </Badge>
+            ))}
+            {smokingFilter.map((smoking) => (
+              <Badge key={smoking} variant="secondary" className="gap-1">
+                {smokingLabels[smoking]}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() =>
+                    setSmokingFilter(smokingFilter.filter((s) => s !== smoking))
                   }
                 />
               </Badge>
@@ -1408,6 +1437,55 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              smokingFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Sigara
+                            <Filter className="w-3 h-3" />
+                            {smokingFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {smokingFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56">
+                          {allSmokingStatuses.map((status) => (
+                            <DropdownMenuCheckboxItem
+                              key={status}
+                              checked={smokingFilter.includes(status)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setSmokingFilter([...smokingFilter, status]);
+                                } else {
+                                  setSmokingFilter(smokingFilter.filter((s) => s !== status));
+                                }
+                              }}
+                            >
+                              {smokingLabels[status]}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {smokingFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setSmokingFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
                     <TableHead>İşlemler</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1476,6 +1554,9 @@ const Admin = () => {
                       </TableCell>
                       <TableCell>
                         {app.gender ? genderLabels[app.gender] : "-"}
+                      </TableCell>
+                      <TableCell>
+                        {app.smoking ? smokingLabels[app.smoking] : "-"}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
@@ -1653,6 +1734,26 @@ const Admin = () => {
                     />
                     <label htmlFor={`gender-${gender}`} className="text-sm cursor-pointer">
                       {genderLabels[gender]}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Sigara Kullanımı</Label>
+              <div className="flex gap-4">
+                {allSmokingStatuses.map((status) => (
+                  <div key={status} className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      id={`smoking-${status}`}
+                      name="smoking"
+                      checked={editForm.smoking === status}
+                      onChange={() => setEditForm({ ...editForm, smoking: status })}
+                      className="h-4 w-4"
+                    />
+                    <label htmlFor={`smoking-${status}`} className="text-sm cursor-pointer">
+                      {smokingLabels[status]}
                     </label>
                   </div>
                 ))}

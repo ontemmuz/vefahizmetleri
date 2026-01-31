@@ -26,6 +26,7 @@ export type Database = {
           last_name: string
           phone: string
           photo_url: string | null
+          smoking: Database["public"]["Enums"]["smoking_status"]
           status: Database["public"]["Enums"]["application_status"]
           updated_at: string
           work_types: Database["public"]["Enums"]["work_type"][]
@@ -41,6 +42,7 @@ export type Database = {
           last_name: string
           phone: string
           photo_url?: string | null
+          smoking?: Database["public"]["Enums"]["smoking_status"]
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
           work_types?: Database["public"]["Enums"]["work_type"][]
@@ -56,6 +58,7 @@ export type Database = {
           last_name?: string
           phone?: string
           photo_url?: string | null
+          smoking?: Database["public"]["Enums"]["smoking_status"]
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
           work_types?: Database["public"]["Enums"]["work_type"][]
@@ -100,6 +103,7 @@ export type Database = {
           languages: Json
           last_name: string
           photo_url: string
+          smoking: Database["public"]["Enums"]["smoking_status"]
           work_types: Database["public"]["Enums"]["work_type"][]
         }[]
       }
@@ -120,6 +124,7 @@ export type Database = {
         | "active"
         | "inactive"
       gender: "female" | "male"
+      smoking_status: "smoker" | "non_smoker"
       work_type:
         | "child_care"
         | "mother_care"
@@ -264,6 +269,7 @@ export const Constants = {
         "inactive",
       ],
       gender: ["female", "male"],
+      smoking_status: ["smoker", "non_smoker"],
       work_type: [
         "child_care",
         "mother_care",
