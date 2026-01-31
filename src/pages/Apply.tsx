@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
+type SmokingStatus = "smoker" | "non_smoker";
 
 interface LanguageEntry {
   language: string;
@@ -45,6 +46,7 @@ const Apply = () => {
   // Math CAPTCHA for additional security
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
+  const [smoking, setSmoking] = useState<SmokingStatus | "">("");
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -216,6 +218,16 @@ const Apply = () => {
       return false;
     }
 
+    // Smoking validation
+    if (!smoking) {
+      toast({
+        title: "Sigara kullanımı seçilmedi",
+        description: "Lütfen sigara kullanımı durumunuzu seçiniz.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
     return true;
   };
 
@@ -309,6 +321,7 @@ const Apply = () => {
           city: formData.city.trim(),
           phone: formData.phone,
           gender: gender,
+          smoking: smoking,
           work_types: selectedWorkTypes,
           photo_url: photoFileName,
           languages: languages,
@@ -612,6 +625,35 @@ const Apply = () => {
                         <span className="text-sm font-medium text-foreground">{type.label}</span>
                       </label>
                     ))}
+                  </div>
+                </div>
+
+                {/* Smoking Status */}
+                <div className="space-y-2">
+                  <Label>Sigara Kullanımı</Label>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="smoking"
+                        value="non_smoker"
+                        checked={smoking === "non_smoker"}
+                        onChange={(e) => setSmoking(e.target.value as SmokingStatus)}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <span className="text-sm font-medium">Sigara İçmiyorum</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="smoking"
+                        value="smoker"
+                        checked={smoking === "smoker"}
+                        onChange={(e) => setSmoking(e.target.value as SmokingStatus)}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <span className="text-sm font-medium">Sigara İçiyorum</span>
+                    </label>
                   </div>
                 </div>
 

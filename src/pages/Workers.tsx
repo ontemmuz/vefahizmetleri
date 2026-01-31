@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
+type SmokingStatus = "smoker" | "non_smoker";
 
 interface LanguageEntry {
   language: string;
@@ -21,6 +22,7 @@ interface Worker {
   city: string;
   birth_date: string;
   gender?: Gender;
+  smoking?: SmokingStatus;
   work_types: WorkType[];
   photo_url: string | null;
   languages: unknown;
@@ -29,6 +31,10 @@ interface Worker {
 const genderLabels: Record<Gender, string> = {
   female: "Kadın",
   male: "Erkek"
+};
+const smokingLabels: Record<SmokingStatus, string> = {
+  smoker: "Sigara İçiyor",
+  non_smoker: "Sigara İçmiyor"
 };
 const workTypeLabels: Record<WorkType, string> = {
   child_care: "Çocuk bakımı",
@@ -45,6 +51,7 @@ const allWorkTypes: WorkType[] = [
   "apartment_cleaning", "office_cleaning", "post_construction_cleaning"
 ];
 const allGenders: Gender[] = ["female", "male"];
+const allSmokingStatuses: SmokingStatus[] = ["non_smoker", "smoker"];
 
 const getCategoryIcon = (workTypes: WorkType[]) => {
   if (workTypes.includes("child_care")) return Baby;
@@ -71,6 +78,7 @@ const Workers = () => {
   const [loading, setLoading] = useState(true);
   const [selectedWorkTypes, setSelectedWorkTypes] = useState<WorkType[]>([]);
   const [selectedGenders, setSelectedGenders] = useState<Gender[]>([]);
+  const [selectedSmokingStatuses, setSelectedSmokingStatuses] = useState<SmokingStatus[]>([]);
 
   useEffect(() => {
     fetchWorkers();
@@ -135,9 +143,18 @@ const Workers = () => {
     );
   };
 
+  const toggleSmokingStatus = (status: SmokingStatus) => {
+    setSelectedSmokingStatuses(prev =>
+      prev.includes(status)
+        ? prev.filter(s => s !== status)
+        : [...prev, status]
+    );
+  };
+
   const clearFilters = () => {
     setSelectedWorkTypes([]);
     setSelectedGenders([]);
+    setSelectedSmokingStatuses([]);
   };
 
   const filteredWorkers = useMemo(() => {
@@ -146,11 +163,13 @@ const Workers = () => {
         worker.work_types.some(wt => selectedWorkTypes.includes(wt));
       const matchesGender = selectedGenders.length === 0 ||
         (worker.gender && selectedGenders.includes(worker.gender));
-      return matchesWorkType && matchesGender;
+      const matchesSmoking = selectedSmokingStatuses.length === 0 ||
+        (worker.smoking && selectedSmokingStatuses.includes(worker.smoking));
+      return matchesWorkType && matchesGender && matchesSmoking;
     });
-  }, [workers, selectedWorkTypes, selectedGenders]);
+  }, [workers, selectedWorkTypes, selectedGenders, selectedSmokingStatuses]);
 
-  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedGenders.length > 0;
+  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedGenders.length > 0 || selectedSmokingStatuses.length > 0;
 
   if (loading) {
     return <div className="min-h-screen bg-background">
@@ -204,7 +223,7 @@ const Workers = () => {
           </div>
 
           {/* Work Type Filter */}
-          <div>
+          <div className="mb-4">
             <p className="text-sm font-medium text-muted-foreground mb-2">Çalışma Şekli</p>
             <div className="flex flex-wrap gap-2">
               {allWorkTypes.map(workType => (
@@ -215,6 +234,23 @@ const Workers = () => {
                   onClick={() => toggleWorkType(workType)}
                 >
                   {workTypeLabels[workType]}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {/* Smoking Filter */}
+          <div>
+            <p className="text-sm font-medium text-muted-foreground mb-2">Sigara Kullanımı</p>
+            <div className="flex flex-wrap gap-2">
+              {allSmokingStatuses.map(status => (
+                <Badge
+                  key={status}
+                  variant={selectedSmokingStatuses.includes(status) ? "default" : "outline"}
+                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                  onClick={() => toggleSmokingStatus(status)}
+                >
+                  {smokingLabels[status]}
                 </Badge>
               ))}
             </div>
@@ -270,7 +306,7 @@ const Workers = () => {
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <User className="w-4 h-4 text-primary" />
-                        <span>{calculateAge(worker.birth_date)} yaşında{worker.gender ? `, ${genderLabels[worker.gender]}` : ""}</span>
+                        <span>{calculateAge(worker.birth_date)} yaşında{worker.gender ? `, ${genderLabels[worker.gender]}` : ""}{worker.smoking ? `, ${smokingLabels[worker.smoking]}` : ""}</span>
                       </div>
                       {worker.languages && Array.isArray(worker.languages) && worker.languages.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
                           <Globe className="w-4 h-4 text-primary mt-0.5 shrink-0" />
