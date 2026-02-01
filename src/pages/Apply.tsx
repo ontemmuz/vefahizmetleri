@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
 type SmokingStatus = "smoker" | "non_smoker";
+type Qualification = "chess" | "swimming" | "yoga" | "violin" | "guitar" | "piano" | "flute" | "baglama" | "cello" | "saxophone" | "clarinet" | "drums" | "electric_guitar" | "trumpet" | "violoncello";
 
 interface LanguageEntry {
   language: string;
@@ -62,6 +63,23 @@ const Apply = () => {
       office_cleaning: false,
       post_construction_cleaning: false,
     },
+    qualifications: {
+      chess: false,
+      swimming: false,
+      yoga: false,
+      violin: false,
+      guitar: false,
+      piano: false,
+      flute: false,
+      baglama: false,
+      cello: false,
+      saxophone: false,
+      clarinet: false,
+      drums: false,
+      electric_guitar: false,
+      trumpet: false,
+      violoncello: false,
+    },
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,6 +93,16 @@ const Apply = () => {
       workTypes: {
         ...prev.workTypes,
         [type]: !prev.workTypes[type],
+      },
+    }));
+  };
+
+  const handleQualificationChange = (qualification: Qualification) => {
+    setFormData((prev) => ({
+      ...prev,
+      qualifications: {
+        ...prev.qualifications,
+        [qualification]: !prev.qualifications[qualification],
       },
     }));
   };
@@ -312,6 +340,11 @@ const Apply = () => {
         .filter(([_, selected]) => selected)
         .map(([type]) => type)) as WorkType[];
 
+      // Get selected qualifications as array
+      const selectedQualifications = (Object.entries(formData.qualifications)
+        .filter(([_, selected]) => selected)
+        .map(([qualification]) => qualification)) as Qualification[];
+
       // Submit application via secure edge function with rate limiting
       const { data, error } = await supabase.functions.invoke('submit-application', {
         body: {
@@ -323,6 +356,7 @@ const Apply = () => {
           gender: gender,
           smoking: smoking,
           work_types: selectedWorkTypes,
+          qualifications: selectedQualifications,
           photo_url: photoFileName,
           languages: languages,
           website: honeypot, // Honeypot field for bot detection
@@ -623,6 +657,41 @@ const Apply = () => {
                           onCheckedChange={() => handleWorkTypeChange(type.id)}
                         />
                         <span className="text-sm font-medium text-foreground">{type.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Qualifications */}
+                <div className="space-y-4">
+                  <Label>Nitelikleriniz (Birden fazla seçebilirsiniz)</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: "chess" as Qualification, label: "Satranç" },
+                      { id: "swimming" as Qualification, label: "Yüzme" },
+                      { id: "yoga" as Qualification, label: "Yoga" },
+                      { id: "violin" as Qualification, label: "Keman" },
+                      { id: "guitar" as Qualification, label: "Gitar" },
+                      { id: "piano" as Qualification, label: "Piyano" },
+                      { id: "flute" as Qualification, label: "Flüt" },
+                      { id: "baglama" as Qualification, label: "Bağlama" },
+                      { id: "cello" as Qualification, label: "Çello" },
+                      { id: "saxophone" as Qualification, label: "Saksafon" },
+                      { id: "clarinet" as Qualification, label: "Klarnet" },
+                      { id: "drums" as Qualification, label: "Davul" },
+                      { id: "electric_guitar" as Qualification, label: "Elektro Gitar" },
+                      { id: "trumpet" as Qualification, label: "Trompet" },
+                      { id: "violoncello" as Qualification, label: "Viyolensel" },
+                    ].map((qual) => (
+                      <label
+                        key={qual.id}
+                        className="flex items-center gap-3 p-3 rounded-xl border border-border bg-background hover:border-primary/50 cursor-pointer transition-colors"
+                      >
+                        <Checkbox
+                          checked={formData.qualifications[qual.id]}
+                          onCheckedChange={() => handleQualificationChange(qual.id)}
+                        />
+                        <span className="text-sm font-medium text-foreground">{qual.label}</span>
                       </label>
                     ))}
                   </div>

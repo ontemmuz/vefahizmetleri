@@ -26,6 +26,7 @@ export type Database = {
           last_name: string
           phone: string
           photo_url: string | null
+          qualifications: Database["public"]["Enums"]["qualification"][]
           smoking: Database["public"]["Enums"]["smoking_status"]
           status: Database["public"]["Enums"]["application_status"]
           updated_at: string
@@ -42,6 +43,7 @@ export type Database = {
           last_name: string
           phone: string
           photo_url?: string | null
+          qualifications?: Database["public"]["Enums"]["qualification"][]
           smoking?: Database["public"]["Enums"]["smoking_status"]
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
@@ -58,6 +60,7 @@ export type Database = {
           last_name?: string
           phone?: string
           photo_url?: string | null
+          qualifications?: Database["public"]["Enums"]["qualification"][]
           smoking?: Database["public"]["Enums"]["smoking_status"]
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
@@ -103,6 +106,7 @@ export type Database = {
           languages: Json
           last_name: string
           photo_url: string
+          qualifications: Database["public"]["Enums"]["qualification"][]
           smoking: Database["public"]["Enums"]["smoking_status"]
           work_types: Database["public"]["Enums"]["work_type"][]
         }[]
@@ -124,6 +128,22 @@ export type Database = {
         | "active"
         | "inactive"
       gender: "female" | "male"
+      qualification:
+        | "chess"
+        | "swimming"
+        | "yoga"
+        | "violin"
+        | "guitar"
+        | "piano"
+        | "flute"
+        | "baglama"
+        | "cello"
+        | "saxophone"
+        | "clarinet"
+        | "drums"
+        | "electric_guitar"
+        | "trumpet"
+        | "violoncello"
       smoking_status: "smoker" | "non_smoker"
       work_type:
         | "child_care"
@@ -269,6 +289,23 @@ export const Constants = {
         "inactive",
       ],
       gender: ["female", "male"],
+      qualification: [
+        "chess",
+        "swimming",
+        "yoga",
+        "violin",
+        "guitar",
+        "piano",
+        "flute",
+        "baglama",
+        "cello",
+        "saxophone",
+        "clarinet",
+        "drums",
+        "electric_guitar",
+        "trumpet",
+        "violoncello",
+      ],
       smoking_status: ["smoker", "non_smoker"],
       work_type: [
         "child_care",
