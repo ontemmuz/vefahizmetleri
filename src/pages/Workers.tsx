@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X } from "lucide-react";
+import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
 type SmokingStatus = "smoker" | "non_smoker";
+type Qualification = "chess" | "swimming" | "yoga" | "violin" | "guitar" | "piano" | "flute" | "baglama" | "cello" | "saxophone" | "clarinet" | "drums" | "electric_guitar" | "trumpet" | "violoncello";
 
 interface LanguageEntry {
   language: string;
@@ -24,6 +25,7 @@ interface Worker {
   gender?: Gender;
   smoking?: SmokingStatus;
   work_types: WorkType[];
+  qualifications?: Qualification[];
   photo_url: string | null;
   languages: unknown;
 }
@@ -46,12 +48,34 @@ const workTypeLabels: Record<WorkType, string> = {
   post_construction_cleaning: "İnşaat sonrası temizlik"
 };
 
+const qualificationLabels: Record<Qualification, string> = {
+  chess: "Satranç",
+  swimming: "Yüzme",
+  yoga: "Yoga",
+  violin: "Keman",
+  guitar: "Gitar",
+  piano: "Piyano",
+  flute: "Flüt",
+  baglama: "Bağlama",
+  cello: "Çello",
+  saxophone: "Saksafon",
+  clarinet: "Klarnet",
+  drums: "Davul",
+  electric_guitar: "Elektro Gitar",
+  trumpet: "Trompet",
+  violoncello: "Viyolensel"
+};
+
 const allWorkTypes: WorkType[] = [
   "child_care", "mother_care", "father_care", "hospital_companion",
   "apartment_cleaning", "office_cleaning", "post_construction_cleaning"
 ];
 const allGenders: Gender[] = ["female", "male"];
 const allSmokingStatuses: SmokingStatus[] = ["non_smoker", "smoker"];
+const allQualifications: Qualification[] = [
+  "chess", "swimming", "yoga", "violin", "guitar", "piano", "flute", "baglama",
+  "cello", "saxophone", "clarinet", "drums", "electric_guitar", "trumpet", "violoncello"
+];
 
 const getCategoryIcon = (workTypes: WorkType[]) => {
   if (workTypes.includes("child_care")) return Baby;
@@ -79,6 +103,7 @@ const Workers = () => {
   const [selectedWorkTypes, setSelectedWorkTypes] = useState<WorkType[]>([]);
   const [selectedGenders, setSelectedGenders] = useState<Gender[]>([]);
   const [selectedSmokingStatuses, setSelectedSmokingStatuses] = useState<SmokingStatus[]>([]);
+  const [selectedQualifications, setSelectedQualifications] = useState<Qualification[]>([]);
 
   useEffect(() => {
     fetchWorkers();
@@ -151,10 +176,19 @@ const Workers = () => {
     );
   };
 
+  const toggleQualification = (qualification: Qualification) => {
+    setSelectedQualifications(prev =>
+      prev.includes(qualification)
+        ? prev.filter(q => q !== qualification)
+        : [...prev, qualification]
+    );
+  };
+
   const clearFilters = () => {
     setSelectedWorkTypes([]);
     setSelectedGenders([]);
     setSelectedSmokingStatuses([]);
+    setSelectedQualifications([]);
   };
 
   const filteredWorkers = useMemo(() => {
@@ -165,11 +199,13 @@ const Workers = () => {
         (worker.gender && selectedGenders.includes(worker.gender));
       const matchesSmoking = selectedSmokingStatuses.length === 0 ||
         (worker.smoking && selectedSmokingStatuses.includes(worker.smoking));
-      return matchesWorkType && matchesGender && matchesSmoking;
+      const matchesQualification = selectedQualifications.length === 0 ||
+        (worker.qualifications && worker.qualifications.some(q => selectedQualifications.includes(q)));
+      return matchesWorkType && matchesGender && matchesSmoking && matchesQualification;
     });
-  }, [workers, selectedWorkTypes, selectedGenders, selectedSmokingStatuses]);
+  }, [workers, selectedWorkTypes, selectedGenders, selectedSmokingStatuses, selectedQualifications]);
 
-  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedGenders.length > 0 || selectedSmokingStatuses.length > 0;
+  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedGenders.length > 0 || selectedSmokingStatuses.length > 0 || selectedQualifications.length > 0;
 
   if (loading) {
     return <div className="min-h-screen bg-background">
@@ -240,7 +276,7 @@ const Workers = () => {
           </div>
 
           {/* Smoking Filter */}
-          <div>
+          <div className="mb-4">
             <p className="text-sm font-medium text-muted-foreground mb-2">Sigara Kullanımı</p>
             <div className="flex flex-wrap gap-2">
               {allSmokingStatuses.map(status => (
@@ -251,6 +287,23 @@ const Workers = () => {
                   onClick={() => toggleSmokingStatus(status)}
                 >
                   {smokingLabels[status]}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {/* Qualifications Filter */}
+          <div>
+            <p className="text-sm font-medium text-muted-foreground mb-2">Nitelikler</p>
+            <div className="flex flex-wrap gap-2">
+              {allQualifications.map(qualification => (
+                <Badge
+                  key={qualification}
+                  variant={selectedQualifications.includes(qualification) ? "default" : "outline"}
+                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                  onClick={() => toggleQualification(qualification)}
+                >
+                  {qualificationLabels[qualification]}
                 </Badge>
               ))}
             </div>
@@ -313,6 +366,14 @@ const Workers = () => {
                           <div className="flex flex-wrap gap-1">
                             {(worker.languages as LanguageEntry[]).map((lang, idx) => <span key={idx} className="bg-secondary/50 text-secondary-foreground px-2 py-0.5 rounded-full text-xs">
                                 {lang.language}-{lang.level}
+                              </span>)}
+                          </div>
+                        </div>}
+                      {worker.qualifications && Array.isArray(worker.qualifications) && worker.qualifications.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <Award className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                          <div className="flex flex-wrap gap-1">
+                            {worker.qualifications.map((qual, idx) => <span key={idx} className="bg-accent/50 text-accent-foreground px-2 py-0.5 rounded-full text-xs">
+                                {qualificationLabels[qual]}
                               </span>)}
                           </div>
                         </div>}

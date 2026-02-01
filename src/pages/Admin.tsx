@@ -80,6 +80,7 @@ type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inact
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
 type Gender = "female" | "male";
 type SmokingStatus = "smoker" | "non_smoker";
+type Qualification = "chess" | "swimming" | "yoga" | "violin" | "guitar" | "piano" | "flute" | "baglama" | "cello" | "saxophone" | "clarinet" | "drums" | "electric_guitar" | "trumpet" | "violoncello";
 
 interface LanguageEntry {
   language: string;
@@ -96,6 +97,7 @@ interface Application {
   gender: Gender;
   smoking: SmokingStatus;
   work_types: WorkType[];
+  qualifications: Qualification[];
   photo_url: string | null;
   status: ApplicationStatus;
   created_at: string;
@@ -139,6 +141,24 @@ const smokingLabels: Record<SmokingStatus, string> = {
   non_smoker: "Sigara İçmiyor",
 };
 
+const qualificationLabels: Record<Qualification, string> = {
+  chess: "Satranç",
+  swimming: "Yüzme",
+  yoga: "Yoga",
+  violin: "Keman",
+  guitar: "Gitar",
+  piano: "Piyano",
+  flute: "Flüt",
+  baglama: "Bağlama",
+  cello: "Çello",
+  saxophone: "Saksafon",
+  clarinet: "Klarnet",
+  drums: "Davul",
+  electric_guitar: "Elektro Gitar",
+  trumpet: "Trompet",
+  violoncello: "Viyolensel",
+};
+
 const Admin = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -161,6 +181,7 @@ const Admin = () => {
   const [languageFilter, setLanguageFilter] = useState<string[]>([]);
   const [genderFilter, setGenderFilter] = useState<Gender[]>([]);
   const [smokingFilter, setSmokingFilter] = useState<SmokingStatus[]>([]);
+  const [qualificationFilter, setQualificationFilter] = useState<Qualification[]>([]);
   
   const [editForm, setEditForm] = useState({
     first_name: "",
@@ -178,6 +199,23 @@ const Admin = () => {
       apartment_cleaning: false,
       office_cleaning: false,
       post_construction_cleaning: false,
+    },
+    qualifications: {
+      chess: false,
+      swimming: false,
+      yoga: false,
+      violin: false,
+      guitar: false,
+      piano: false,
+      flute: false,
+      baglama: false,
+      cello: false,
+      saxophone: false,
+      clarinet: false,
+      drums: false,
+      electric_guitar: false,
+      trumpet: false,
+      violoncello: false,
     },
     languages: [] as LanguageEntry[],
     photo_url: null as string | null,
@@ -297,6 +335,12 @@ const Admin = () => {
 
   // Get all smoking statuses
   const allSmokingStatuses: SmokingStatus[] = ["non_smoker", "smoker"];
+
+  // Get all qualifications
+  const allQualifications: Qualification[] = [
+    "chess", "swimming", "yoga", "violin", "guitar", "piano", "flute", "baglama",
+    "cello", "saxophone", "clarinet", "drums", "electric_guitar", "trumpet", "violoncello"
+  ];
 
   useEffect(() => {
     if (isAdmin) {
@@ -462,6 +506,23 @@ const Admin = () => {
         office_cleaning: app.work_types.includes("office_cleaning"),
         post_construction_cleaning: app.work_types.includes("post_construction_cleaning"),
       },
+      qualifications: {
+        chess: (app.qualifications || []).includes("chess"),
+        swimming: (app.qualifications || []).includes("swimming"),
+        yoga: (app.qualifications || []).includes("yoga"),
+        violin: (app.qualifications || []).includes("violin"),
+        guitar: (app.qualifications || []).includes("guitar"),
+        piano: (app.qualifications || []).includes("piano"),
+        flute: (app.qualifications || []).includes("flute"),
+        baglama: (app.qualifications || []).includes("baglama"),
+        cello: (app.qualifications || []).includes("cello"),
+        saxophone: (app.qualifications || []).includes("saxophone"),
+        clarinet: (app.qualifications || []).includes("clarinet"),
+        drums: (app.qualifications || []).includes("drums"),
+        electric_guitar: (app.qualifications || []).includes("electric_guitar"),
+        trumpet: (app.qualifications || []).includes("trumpet"),
+        violoncello: (app.qualifications || []).includes("violoncello"),
+      },
       languages: (app.languages as LanguageEntry[]) || [],
       photo_url: app.photo_url,
     });
@@ -542,6 +603,10 @@ const Admin = () => {
         .filter(([_, selected]) => selected)
         .map(([type]) => type as WorkType);
 
+      const qualifications = Object.entries(editForm.qualifications)
+        .filter(([_, selected]) => selected)
+        .map(([qualification]) => qualification as Qualification);
+
       const { error } = await supabase
         .from("applications")
         .update({
@@ -553,6 +618,7 @@ const Admin = () => {
           gender: editForm.gender,
           smoking: editForm.smoking,
           work_types: workTypes,
+          qualifications: qualifications,
           languages: JSON.parse(JSON.stringify(editForm.languages)),
           photo_url: photoUrl,
         })
@@ -977,9 +1043,10 @@ const Admin = () => {
     setLanguageFilter([]);
     setGenderFilter([]);
     setSmokingFilter([]);
+    setQualificationFilter([]);
   };
 
-  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0 || genderFilter.length > 0 || smokingFilter.length > 0;
+  const hasActiveFilters = cityFilter.length > 0 || serviceFilter.length > 0 || statusFilter.length > 0 || languageFilter.length > 0 || genderFilter.length > 0 || smokingFilter.length > 0 || qualificationFilter.length > 0;
 
   const filteredApplications = applications.filter((app) => {
     const matchesSearch =
@@ -995,8 +1062,10 @@ const Admin = () => {
       (app.languages && (app.languages as LanguageEntry[]).some((l) => languageFilter.includes(l.language)));
     const matchesGender = genderFilter.length === 0 || genderFilter.includes(app.gender);
     const matchesSmoking = smokingFilter.length === 0 || smokingFilter.includes(app.smoking);
+    const matchesQualification = qualificationFilter.length === 0 || 
+      (app.qualifications && app.qualifications.some((q) => qualificationFilter.includes(q)));
 
-    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage && matchesGender && matchesSmoking;
+    return matchesSearch && matchesCity && matchesService && matchesStatus && matchesLanguage && matchesGender && matchesSmoking && matchesQualification;
   });
 
   if (authLoading) {
@@ -1162,6 +1231,17 @@ const Admin = () => {
                   className="w-3 h-3 cursor-pointer"
                   onClick={() =>
                     setSmokingFilter(smokingFilter.filter((s) => s !== smoking))
+                  }
+                />
+              </Badge>
+            ))}
+            {qualificationFilter.map((qualification) => (
+              <Badge key={qualification} variant="secondary" className="gap-1">
+                {qualificationLabels[qualification]}
+                <X
+                  className="w-3 h-3 cursor-pointer"
+                  onClick={() =>
+                    setQualificationFilter(qualificationFilter.filter((q) => q !== qualification))
                   }
                 />
               </Badge>
@@ -1486,6 +1566,55 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`gap-1 -ml-3 ${
+                              qualificationFilter.length > 0 ? "text-primary" : ""
+                            }`}
+                          >
+                            Nitelikler
+                            <Filter className="w-3 h-3" />
+                            {qualificationFilter.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 text-xs">
+                                {qualificationFilter.length}
+                              </Badge>
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto">
+                          {allQualifications.map((qual) => (
+                            <DropdownMenuCheckboxItem
+                              key={qual}
+                              checked={qualificationFilter.includes(qual)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setQualificationFilter([...qualificationFilter, qual]);
+                                } else {
+                                  setQualificationFilter(qualificationFilter.filter((q) => q !== qual));
+                                }
+                              }}
+                            >
+                              {qualificationLabels[qual]}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                          {qualificationFilter.length > 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuCheckboxItem
+                                checked={false}
+                                onCheckedChange={() => setQualificationFilter([])}
+                              >
+                                Filtreyi Temizle
+                              </DropdownMenuCheckboxItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableHead>
                     <TableHead>İşlemler</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1557,6 +1686,24 @@ const Admin = () => {
                       </TableCell>
                       <TableCell>
                         {app.smoking ? smokingLabels[app.smoking] : "-"}
+                      </TableCell>
+                      <TableCell>
+                        {app.qualifications && app.qualifications.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {app.qualifications.slice(0, 2).map((q) => (
+                              <Badge key={q} variant="outline" className="text-xs">
+                                {qualificationLabels[q]}
+                              </Badge>
+                            ))}
+                            {app.qualifications.length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{app.qualifications.length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">-</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
@@ -1778,6 +1925,31 @@ const Admin = () => {
                       }
                     />
                     <label htmlFor={key} className="text-sm cursor-pointer">
+                      {label}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Nitelikler</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {Object.entries(qualificationLabels).map(([key, label]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`qual-${key}`}
+                      checked={editForm.qualifications[key as Qualification]}
+                      onCheckedChange={(checked) =>
+                        setEditForm({
+                          ...editForm,
+                          qualifications: {
+                            ...editForm.qualifications,
+                            [key]: !!checked,
+                          },
+                        })
+                      }
+                    />
+                    <label htmlFor={`qual-${key}`} className="text-sm cursor-pointer">
                       {label}
                     </label>
                   </div>

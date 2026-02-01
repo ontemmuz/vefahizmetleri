@@ -71,6 +71,11 @@ function validateWorkTypes(workTypes: string[]): boolean {
          workTypes.every(type => validTypes.includes(type));
 }
 
+function validateQualifications(qualifications: string[]): boolean {
+  const validQualifications = ['chess', 'swimming', 'yoga', 'violin', 'guitar', 'piano', 'flute', 'baglama', 'cello', 'saxophone', 'clarinet', 'drums', 'electric_guitar', 'trumpet', 'violoncello'];
+  return !qualifications || (Array.isArray(qualifications) && qualifications.every(q => validQualifications.includes(q)));
+}
+
 function validateLanguages(languages: any[]): boolean {
   if (!Array.isArray(languages)) return false;
   if (languages.length > 10) return false;
@@ -142,7 +147,7 @@ serve(async (req) => {
       );
     }
 
-    const { first_name, last_name, phone, city, birth_date, gender, smoking, work_types, photo_url, languages } = body;
+    const { first_name, last_name, phone, city, birth_date, gender, smoking, work_types, qualifications, photo_url, languages } = body;
 
     // Server-side validation
     const errors: string[] = [];
@@ -164,6 +169,9 @@ serve(async (req) => {
     }
     if (!validateWorkTypes(work_types)) {
       errors.push('Geçersiz çalışma şekli. En az bir geçerli tür seçilmelidir.');
+    }
+    if (!validateQualifications(qualifications)) {
+      errors.push('Geçersiz nitelik seçimi.');
     }
     if (languages && !validateLanguages(languages)) {
       errors.push('Geçersiz dil bilgisi formatı.');
@@ -200,6 +208,7 @@ serve(async (req) => {
       gender,
       smoking,
       work_types,
+      qualifications: qualifications || [],
       photo_url: photo_url || null,
       languages: languages || [],
       status: 'pending' as const
