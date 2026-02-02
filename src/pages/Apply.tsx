@@ -15,6 +15,7 @@ type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_compani
 type Gender = "female" | "male";
 type SmokingStatus = "smoker" | "non_smoker";
 type Qualification = "chess" | "swimming" | "yoga" | "violin" | "guitar" | "piano" | "flute" | "baglama" | "cello" | "saxophone" | "clarinet" | "drums" | "electric_guitar" | "trumpet" | "violoncello";
+type WorkSchedule = "live_in" | "full_time" | "part_time" | "seasonal" | "daily" | "hourly";
 
 interface LanguageEntry {
   language: string;
@@ -44,6 +45,8 @@ const Apply = () => {
   const [selectedLevel, setSelectedLevel] = useState<string>("");
   const [selectedWorkType, setSelectedWorkType] = useState<WorkType | "">("");
   const [selectedWorkTypes, setSelectedWorkTypes] = useState<WorkType[]>([]);
+  const [selectedWorkSchedule, setSelectedWorkSchedule] = useState<WorkSchedule | "">("");
+  const [selectedWorkSchedules, setSelectedWorkSchedules] = useState<WorkSchedule[]>([]);
   const [selectedQualification, setSelectedQualification] = useState<Qualification | "">("");
   const [selectedQualifications, setSelectedQualifications] = useState<Qualification[]>([]);
   // Honeypot field for bot detection
@@ -81,6 +84,24 @@ const Apply = () => {
 
   const handleRemoveWorkType = (type: WorkType) => {
     setSelectedWorkTypes(selectedWorkTypes.filter(t => t !== type));
+  };
+
+  const handleAddWorkSchedule = () => {
+    if (!selectedWorkSchedule) return;
+    if (selectedWorkSchedules.includes(selectedWorkSchedule)) {
+      toast({
+        title: "Zaten ekli",
+        description: "Bu çalışma zamanı zaten listenizde mevcut.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSelectedWorkSchedules([...selectedWorkSchedules, selectedWorkSchedule]);
+    setSelectedWorkSchedule("");
+  };
+
+  const handleRemoveWorkSchedule = (schedule: WorkSchedule) => {
+    setSelectedWorkSchedules(selectedWorkSchedules.filter(s => s !== schedule));
   };
 
   const handleAddQualification = () => {
@@ -341,6 +362,7 @@ const Apply = () => {
           gender: gender,
           smoking: smoking,
           work_types: selectedWorkTypes,
+          work_schedules: selectedWorkSchedules,
           qualifications: selectedQualifications,
           photo_url: photoFileName,
           languages: languages,
@@ -679,6 +701,74 @@ const Apply = () => {
                             <button
                               type="button"
                               onClick={() => handleRemoveWorkType(type)}
+                              className="hover:text-destructive transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Work Schedules */}
+                <div className="space-y-4">
+                  <Label>Çalışma Zamanı (Birden fazla seçebilirsiniz)</Label>
+                  
+                  {/* Add Work Schedule Form */}
+                  <div className="flex flex-col md:flex-row gap-3">
+                    <Select value={selectedWorkSchedule} onValueChange={(v) => setSelectedWorkSchedule(v as WorkSchedule)}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Çalışma zamanı seçiniz" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        {[
+                          { id: "live_in" as WorkSchedule, label: "Yatılı" },
+                          { id: "full_time" as WorkSchedule, label: "Tam Zamanlı / Gündüzlü" },
+                          { id: "part_time" as WorkSchedule, label: "Yarı Zamanlı / Part Time" },
+                          { id: "seasonal" as WorkSchedule, label: "Dönemsel / Geçici" },
+                          { id: "daily" as WorkSchedule, label: "Günlük" },
+                          { id: "hourly" as WorkSchedule, label: "Saatlik" },
+                        ].filter(schedule => !selectedWorkSchedules.includes(schedule.id)).map((schedule) => (
+                          <SelectItem key={schedule.id} value={schedule.id}>
+                            {schedule.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={handleAddWorkSchedule}
+                      disabled={!selectedWorkSchedule}
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Ekle
+                    </Button>
+                  </div>
+
+                  {/* Added Work Schedules List */}
+                  {selectedWorkSchedules.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedWorkSchedules.map((schedule) => {
+                        const workScheduleLabels: Record<WorkSchedule, string> = {
+                          live_in: "Yatılı",
+                          full_time: "Tam Zamanlı / Gündüzlü",
+                          part_time: "Yarı Zamanlı / Part Time",
+                          seasonal: "Dönemsel / Geçici",
+                          daily: "Günlük",
+                          hourly: "Saatlik",
+                        };
+                        return (
+                          <div
+                            key={schedule}
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                          >
+                            <span>{workScheduleLabels[schedule]}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveWorkSchedule(schedule)}
                               className="hover:text-destructive transition-colors"
                             >
                               <X className="w-4 h-4" />

@@ -30,6 +30,7 @@ export type Database = {
           smoking: Database["public"]["Enums"]["smoking_status"]
           status: Database["public"]["Enums"]["application_status"]
           updated_at: string
+          work_schedules: Database["public"]["Enums"]["work_schedule"][]
           work_types: Database["public"]["Enums"]["work_type"][]
         }
         Insert: {
@@ -47,6 +48,7 @@ export type Database = {
           smoking?: Database["public"]["Enums"]["smoking_status"]
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
+          work_schedules?: Database["public"]["Enums"]["work_schedule"][]
           work_types?: Database["public"]["Enums"]["work_type"][]
         }
         Update: {
@@ -64,6 +66,7 @@ export type Database = {
           smoking?: Database["public"]["Enums"]["smoking_status"]
           status?: Database["public"]["Enums"]["application_status"]
           updated_at?: string
+          work_schedules?: Database["public"]["Enums"]["work_schedule"][]
           work_types?: Database["public"]["Enums"]["work_type"][]
         }
         Relationships: []
@@ -145,6 +148,13 @@ export type Database = {
         | "trumpet"
         | "violoncello"
       smoking_status: "smoker" | "non_smoker"
+      work_schedule:
+        | "live_in"
+        | "full_time"
+        | "part_time"
+        | "seasonal"
+        | "daily"
+        | "hourly"
       work_type:
         | "child_care"
         | "mother_care"
@@ -307,6 +317,14 @@ export const Constants = {
         "violoncello",
       ],
       smoking_status: ["smoker", "non_smoker"],
+      work_schedule: [
+        "live_in",
+        "full_time",
+        "part_time",
+        "seasonal",
+        "daily",
+        "hourly",
+      ],
       work_type: [
         "child_care",
         "mother_care",

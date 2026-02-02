@@ -71,6 +71,11 @@ function validateWorkTypes(workTypes: string[]): boolean {
          workTypes.every(type => validTypes.includes(type));
 }
 
+function validateWorkSchedules(workSchedules: string[]): boolean {
+  const validSchedules = ['live_in', 'full_time', 'part_time', 'seasonal', 'daily', 'hourly'];
+  return !workSchedules || (Array.isArray(workSchedules) && workSchedules.every(s => validSchedules.includes(s)));
+}
+
 function validateQualifications(qualifications: string[]): boolean {
   const validQualifications = ['chess', 'swimming', 'yoga', 'violin', 'guitar', 'piano', 'flute', 'baglama', 'cello', 'saxophone', 'clarinet', 'drums', 'electric_guitar', 'trumpet', 'violoncello'];
   return !qualifications || (Array.isArray(qualifications) && qualifications.every(q => validQualifications.includes(q)));
@@ -147,7 +152,7 @@ serve(async (req) => {
       );
     }
 
-    const { first_name, last_name, phone, city, birth_date, gender, smoking, work_types, qualifications, photo_url, languages } = body;
+    const { first_name, last_name, phone, city, birth_date, gender, smoking, work_types, work_schedules, qualifications, photo_url, languages } = body;
 
     // Server-side validation
     const errors: string[] = [];
@@ -169,6 +174,9 @@ serve(async (req) => {
     }
     if (!validateWorkTypes(work_types)) {
       errors.push('Geçersiz çalışma şekli. En az bir geçerli tür seçilmelidir.');
+    }
+    if (!validateWorkSchedules(work_schedules)) {
+      errors.push('Geçersiz çalışma zamanı seçimi.');
     }
     if (!validateQualifications(qualifications)) {
       errors.push('Geçersiz nitelik seçimi.');
@@ -208,6 +216,7 @@ serve(async (req) => {
       gender,
       smoking,
       work_types,
+      work_schedules: work_schedules || [],
       qualifications: qualifications || [],
       photo_url: photo_url || null,
       languages: languages || [],
