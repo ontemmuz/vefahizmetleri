@@ -247,7 +247,7 @@ const Admin = () => {
           .maybeSingle();
 
         if (error) {
-          console.error("Error checking admin role:", error);
+          if (import.meta.env.DEV) console.error("Error checking admin role:", error);
           if (mounted) {
             toast({
               title: "Hata",
@@ -281,7 +281,7 @@ const Admin = () => {
           setAuthLoading(false);
         }
       } catch (error) {
-        console.error("Error:", error);
+        if (import.meta.env.DEV) console.error("Error:", error);
         await supabase.auth.signOut();
         window.location.href = "/login";
       }
@@ -372,7 +372,7 @@ const Admin = () => {
       .createSignedUrl(filePath, 3600); // 1 hour expiry
     
     if (error) {
-      console.error("Error creating signed URL:", error);
+      if (import.meta.env.DEV) console.error("Error creating signed URL:", error);
       return null;
     }
     
@@ -405,7 +405,7 @@ const Admin = () => {
         setSignedUrls(urls);
       }
     } catch (error) {
-      console.error("Error fetching applications:", error);
+      if (import.meta.env.DEV) console.error("Error fetching applications:", error);
       toast({
         title: "Hata",
         description: "Başvurular yüklenirken bir hata oluştu.",
@@ -434,7 +434,7 @@ const Admin = () => {
         description: `Durum "${statusLabels[status]}" olarak güncellendi.`,
       });
     } catch (error) {
-      console.error("Error updating status:", error);
+      if (import.meta.env.DEV) console.error("Error updating status:", error);
       toast({
         title: "Hata",
         description: "Durum güncellenirken bir hata oluştu.",
@@ -476,7 +476,7 @@ const Admin = () => {
         description: "Başvuru silindi.",
       });
     } catch (error) {
-      console.error("Error deleting application:", error);
+      if (import.meta.env.DEV) console.error("Error deleting application:", error);
       toast({
         title: "Hata",
         description: "Başvuru silinirken bir hata oluştu.",
@@ -552,12 +552,12 @@ const Admin = () => {
     });
 
     if (error) {
-      console.error("Error uploading photo:", error);
+      if (import.meta.env.DEV) console.error("Error uploading photo:", error);
       return null;
     }
 
     if (data?.error) {
-      console.error("Upload error:", data.error);
+      if (import.meta.env.DEV) console.error("Upload error:", data.error);
       toast({
         title: "Fotoğraf yükleme hatası",
         description: data.error,
@@ -664,7 +664,7 @@ const Admin = () => {
       setNewPhoto(null);
       setPhotoPreview(null);
     } catch (error) {
-      console.error("Error updating application:", error);
+      if (import.meta.env.DEV) console.error("Error updating application:", error);
       toast({
         title: "Hata",
         description: "Başvuru güncellenirken bir hata oluştu.",
