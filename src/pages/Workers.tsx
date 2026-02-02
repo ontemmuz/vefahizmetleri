@@ -376,14 +376,6 @@ const Workers = () => {
                           </span>
                         </div>
                         </div>}
-                      {worker.work_schedules && Array.isArray(worker.work_schedules) && worker.work_schedules.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                          <Clock className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                          <div className="flex flex-wrap gap-1">
-                            {worker.work_schedules.map((schedule, idx) => <span key={idx} className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
-                                {workScheduleLabels[schedule]}
-                              </span>)}
-                          </div>
-                        </div>}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <Button variant="secondary" size="sm" className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
                       Detayları Görüntüle
@@ -401,6 +393,14 @@ const Workers = () => {
                           <div className="flex flex-wrap gap-1">
                             {worker.work_types.map(type => <span key={type} className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
                                 {workTypeLabels[type]}
+                              </span>)}
+                          </div>
+                        </div>}
+                      {worker.work_schedules && Array.isArray(worker.work_schedules) && worker.work_schedules.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <Clock className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                          <div className="flex flex-wrap gap-1">
+                            {worker.work_schedules.map((schedule, idx) => <span key={idx} className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
+                                {workScheduleLabels[schedule]}
                               </span>)}
                           </div>
                         </div>}
