@@ -1461,6 +1461,7 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>Çalışma Zamanı</TableHead>
                     <TableHead>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -1748,6 +1749,24 @@ const Admin = () => {
                             </Badge>
                           )}
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        {app.work_schedules && app.work_schedules.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {app.work_schedules.slice(0, 2).map((ws) => (
+                              <Badge key={ws} variant="outline" className="text-xs">
+                                {workScheduleLabels[ws]}
+                              </Badge>
+                            ))}
+                            {app.work_schedules.length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{app.work_schedules.length - 2}
+                              </Badge>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">-</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         {app.languages && (app.languages as LanguageEntry[]).length > 0 ? (
