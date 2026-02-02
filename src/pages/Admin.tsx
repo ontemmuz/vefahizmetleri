@@ -647,6 +647,7 @@ const Admin = () => {
                 gender: editForm.gender,
                 smoking: editForm.smoking,
                 work_types: workTypes,
+                qualifications: qualifications,
                 languages: editForm.languages,
                 photo_url: photoUrl,
               }
