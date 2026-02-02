@@ -32,7 +32,7 @@ const HeroCard = ({
         </CardDescription>
       </CardHeader>
       <CardContent className="relative z-10">
-        <a href={to} className={cn("w-full group/btn bg-primary text-primary-foreground", buttonVariants({
+        <a href={to} className={cn("w-full group/btn bg-primary-foreground text-primary", buttonVariants({
         variant: variant === "primary" ? "default" : "outline"
       }))}>
           {buttonText}
