@@ -19,6 +19,7 @@ const Contact = () => {
     message: "",
   });
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [honeypot, setHoneypot] = useState(""); // Hidden honeypot field to catch bots
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -64,7 +65,7 @@ const Contact = () => {
 
     try {
       const { data, error } = await supabase.functions.invoke("send-contact-email", {
-        body: formData,
+        body: { ...formData, captchaAnswer, website: honeypot },
       });
 
       if (error) {
@@ -81,6 +82,7 @@ const Contact = () => {
       });
       setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
       setCaptchaAnswer("");
+      setHoneypot("");
       setErrors({});
     } catch (error) {
       console.error("Contact form error:", error);
@@ -159,6 +161,19 @@ const Contact = () => {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Honeypot field - hidden from users, catches bots */}
+                <div className="absolute -left-[9999px]" aria-hidden="true">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    type="text"
+                    id="website"
+                    name="website"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">
