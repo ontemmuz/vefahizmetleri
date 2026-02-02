@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X, Award } from "lucide-react";
+import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X, Award, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+type WorkSchedule = "live_in" | "full_time" | "part_time" | "seasonal" | "daily" | "hourly";
 type Gender = "female" | "male";
 type SmokingStatus = "smoker" | "non_smoker";
 type Qualification = "chess" | "swimming" | "yoga" | "violin" | "guitar" | "piano" | "flute" | "baglama" | "cello" | "saxophone" | "clarinet" | "drums" | "electric_guitar" | "trumpet" | "violoncello";
@@ -25,6 +26,7 @@ interface Worker {
   gender?: Gender;
   smoking?: SmokingStatus;
   work_types: WorkType[];
+  work_schedules?: WorkSchedule[];
   qualifications?: Qualification[];
   photo_url: string | null;
   languages: unknown;
@@ -48,6 +50,15 @@ const workTypeLabels: Record<WorkType, string> = {
   post_construction_cleaning: "İnşaat sonrası temizlik"
 };
 
+const workScheduleLabels: Record<WorkSchedule, string> = {
+  live_in: "Yatılı",
+  full_time: "Tam Zamanlı / Gündüzlü",
+  part_time: "Yarı Zamanlı / Part Time",
+  seasonal: "Dönemsel / Geçici",
+  daily: "Günlük",
+  hourly: "Saatlik"
+};
+
 const qualificationLabels: Record<Qualification, string> = {
   chess: "Satranç",
   swimming: "Yüzme",
@@ -69,6 +80,9 @@ const qualificationLabels: Record<Qualification, string> = {
 const allWorkTypes: WorkType[] = [
   "child_care", "mother_care", "father_care", "hospital_companion",
   "apartment_cleaning", "office_cleaning", "post_construction_cleaning"
+];
+const allWorkSchedules: WorkSchedule[] = [
+  "live_in", "full_time", "part_time", "seasonal", "daily", "hourly"
 ];
 const allGenders: Gender[] = ["female", "male"];
 const allSmokingStatuses: SmokingStatus[] = ["non_smoker", "smoker"];
@@ -101,6 +115,7 @@ const Workers = () => {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWorkTypes, setSelectedWorkTypes] = useState<WorkType[]>([]);
+  const [selectedWorkSchedules, setSelectedWorkSchedules] = useState<WorkSchedule[]>([]);
   const [selectedGenders, setSelectedGenders] = useState<Gender[]>([]);
   const [selectedSmokingStatuses, setSelectedSmokingStatuses] = useState<SmokingStatus[]>([]);
   const [selectedQualifications, setSelectedQualifications] = useState<Qualification[]>([]);
@@ -160,6 +175,14 @@ const Workers = () => {
     );
   };
 
+  const toggleWorkSchedule = (schedule: WorkSchedule) => {
+    setSelectedWorkSchedules(prev =>
+      prev.includes(schedule)
+        ? prev.filter(s => s !== schedule)
+        : [...prev, schedule]
+    );
+  };
+
   const toggleGender = (gender: Gender) => {
     setSelectedGenders(prev =>
       prev.includes(gender)
@@ -186,6 +209,7 @@ const Workers = () => {
 
   const clearFilters = () => {
     setSelectedWorkTypes([]);
+    setSelectedWorkSchedules([]);
     setSelectedGenders([]);
     setSelectedSmokingStatuses([]);
     setSelectedQualifications([]);
@@ -195,17 +219,19 @@ const Workers = () => {
     return workers.filter(worker => {
       const matchesWorkType = selectedWorkTypes.length === 0 ||
         worker.work_types.some(wt => selectedWorkTypes.includes(wt));
+      const matchesWorkSchedule = selectedWorkSchedules.length === 0 ||
+        (worker.work_schedules && worker.work_schedules.some(ws => selectedWorkSchedules.includes(ws)));
       const matchesGender = selectedGenders.length === 0 ||
         (worker.gender && selectedGenders.includes(worker.gender));
       const matchesSmoking = selectedSmokingStatuses.length === 0 ||
         (worker.smoking && selectedSmokingStatuses.includes(worker.smoking));
       const matchesQualification = selectedQualifications.length === 0 ||
         (worker.qualifications && worker.qualifications.some(q => selectedQualifications.includes(q)));
-      return matchesWorkType && matchesGender && matchesSmoking && matchesQualification;
+      return matchesWorkType && matchesWorkSchedule && matchesGender && matchesSmoking && matchesQualification;
     });
-  }, [workers, selectedWorkTypes, selectedGenders, selectedSmokingStatuses, selectedQualifications]);
+  }, [workers, selectedWorkTypes, selectedWorkSchedules, selectedGenders, selectedSmokingStatuses, selectedQualifications]);
 
-  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedGenders.length > 0 || selectedSmokingStatuses.length > 0 || selectedQualifications.length > 0;
+  const hasActiveFilters = selectedWorkTypes.length > 0 || selectedWorkSchedules.length > 0 || selectedGenders.length > 0 || selectedSmokingStatuses.length > 0 || selectedQualifications.length > 0;
 
   if (loading) {
     return <div className="min-h-screen bg-background">
@@ -275,6 +301,23 @@ const Workers = () => {
             </div>
           </div>
 
+          {/* Work Schedule Filter */}
+          <div className="mb-4">
+            <p className="text-sm font-medium text-muted-foreground mb-2">Çalışma Zamanı</p>
+            <div className="flex flex-wrap gap-2">
+              {allWorkSchedules.map(schedule => (
+                <Badge
+                  key={schedule}
+                  variant={selectedWorkSchedules.includes(schedule) ? "default" : "outline"}
+                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                  onClick={() => toggleWorkSchedule(schedule)}
+                >
+                  {workScheduleLabels[schedule]}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
           {/* Smoking Filter */}
           <div className="mb-4">
             <p className="text-sm font-medium text-muted-foreground mb-2">Sigara Kullanımı</p>
@@ -332,7 +375,15 @@ const Workers = () => {
                             {worker.first_name.charAt(0)}
                           </span>
                         </div>
-                      </div>}
+                        </div>}
+                      {worker.work_schedules && Array.isArray(worker.work_schedules) && worker.work_schedules.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <Clock className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                          <div className="flex flex-wrap gap-1">
+                            {worker.work_schedules.map((schedule, idx) => <span key={idx} className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
+                                {workScheduleLabels[schedule]}
+                              </span>)}
+                          </div>
+                        </div>}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <Button variant="secondary" size="sm" className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
                       Detayları Görüntüle

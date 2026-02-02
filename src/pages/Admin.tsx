@@ -78,6 +78,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 type ApplicationStatus = "pending" | "approved" | "rejected" | "active" | "inactive";
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
+type WorkSchedule = "live_in" | "full_time" | "part_time" | "seasonal" | "daily" | "hourly";
 type Gender = "female" | "male";
 type SmokingStatus = "smoker" | "non_smoker";
 type Qualification = "chess" | "swimming" | "yoga" | "violin" | "guitar" | "piano" | "flute" | "baglama" | "cello" | "saxophone" | "clarinet" | "drums" | "electric_guitar" | "trumpet" | "violoncello";
@@ -97,6 +98,7 @@ interface Application {
   gender: Gender;
   smoking: SmokingStatus;
   work_types: WorkType[];
+  work_schedules: WorkSchedule[];
   qualifications: Qualification[];
   photo_url: string | null;
   status: ApplicationStatus;
@@ -129,6 +131,15 @@ const workTypeLabels: Record<WorkType, string> = {
   apartment_cleaning: "Daire Temizliği",
   office_cleaning: "Ofis Temizliği",
   post_construction_cleaning: "İnşaat Sonrası Temizlik",
+};
+
+const workScheduleLabels: Record<WorkSchedule, string> = {
+  live_in: "Yatılı",
+  full_time: "Tam Zamanlı / Gündüzlü",
+  part_time: "Yarı Zamanlı / Part Time",
+  seasonal: "Dönemsel / Geçici",
+  daily: "Günlük",
+  hourly: "Saatlik",
 };
 
 const genderLabels: Record<Gender, string> = {
@@ -199,6 +210,14 @@ const Admin = () => {
       apartment_cleaning: false,
       office_cleaning: false,
       post_construction_cleaning: false,
+    },
+    work_schedules: {
+      live_in: false,
+      full_time: false,
+      part_time: false,
+      seasonal: false,
+      daily: false,
+      hourly: false,
     },
     qualifications: {
       chess: false,
@@ -506,6 +525,14 @@ const Admin = () => {
         office_cleaning: app.work_types.includes("office_cleaning"),
         post_construction_cleaning: app.work_types.includes("post_construction_cleaning"),
       },
+      work_schedules: {
+        live_in: (app.work_schedules || []).includes("live_in"),
+        full_time: (app.work_schedules || []).includes("full_time"),
+        part_time: (app.work_schedules || []).includes("part_time"),
+        seasonal: (app.work_schedules || []).includes("seasonal"),
+        daily: (app.work_schedules || []).includes("daily"),
+        hourly: (app.work_schedules || []).includes("hourly"),
+      },
       qualifications: {
         chess: (app.qualifications || []).includes("chess"),
         swimming: (app.qualifications || []).includes("swimming"),
@@ -603,6 +630,10 @@ const Admin = () => {
         .filter(([_, selected]) => selected)
         .map(([type]) => type as WorkType);
 
+      const workSchedules = Object.entries(editForm.work_schedules)
+        .filter(([_, selected]) => selected)
+        .map(([schedule]) => schedule as WorkSchedule);
+
       const qualifications = Object.entries(editForm.qualifications)
         .filter(([_, selected]) => selected)
         .map(([qualification]) => qualification as Qualification);
@@ -618,6 +649,7 @@ const Admin = () => {
           gender: editForm.gender,
           smoking: editForm.smoking,
           work_types: workTypes,
+          work_schedules: workSchedules,
           qualifications: qualifications,
           languages: JSON.parse(JSON.stringify(editForm.languages)),
           photo_url: photoUrl,
@@ -647,6 +679,7 @@ const Admin = () => {
                 gender: editForm.gender,
                 smoking: editForm.smoking,
                 work_types: workTypes,
+                work_schedules: workSchedules,
                 qualifications: qualifications,
                 languages: editForm.languages,
                 photo_url: photoUrl,
@@ -690,6 +723,7 @@ const Admin = () => {
         { header: "Şehir", key: "city", width: 15 },
         { header: "Telefon", key: "phone", width: 18 },
         { header: "Hizmetler", key: "services", width: 40 },
+        { header: "Çalışma Zamanı", key: "schedules", width: 35 },
         { header: "Dil", key: "languages", width: 30 },
         { header: "Durum", key: "status", width: 12 },
         { header: "Başvuru Tarihi", key: "applicationDate", width: 15 },
@@ -714,6 +748,7 @@ const Admin = () => {
           city: app.city,
           phone: app.phone,
           services: app.work_types.map((wt) => workTypeLabels[wt]).join(", "),
+          schedules: (app.work_schedules || []).map((ws) => workScheduleLabels[ws]).join(", "),
           languages: app.languages 
             ? (app.languages as LanguageEntry[]).map((l) => `${l.language}-${l.level}`).join(", ")
             : "",
@@ -869,7 +904,7 @@ const Admin = () => {
         cellChildren.push(
           new Paragraph({
             alignment: AlignmentType.CENTER,
-            spacing: { after: 100 },
+            spacing: { after: 50 },
             children: [
               new TextRun({
                 text: worker.work_types.map((wt) => workTypeLabels[wt]).join(", "),
@@ -879,6 +914,23 @@ const Admin = () => {
             ],
           })
         );
+
+        // Work schedules (if any)
+        if (worker.work_schedules && worker.work_schedules.length > 0) {
+          cellChildren.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 100 },
+              children: [
+                new TextRun({
+                  text: `Zaman: ${worker.work_schedules.map((ws) => workScheduleLabels[ws]).join(", ")}`,
+                  size: 18,
+                  color: "6B7280",
+                }),
+              ],
+            })
+          );
+        }
 
         return new DocxTableCell({
           width: { size: 50, type: WidthType.PERCENTAGE },
@@ -1964,6 +2016,31 @@ const Admin = () => {
                       }
                     />
                     <label htmlFor={key} className="text-sm cursor-pointer">
+                      {label}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Çalışma Zamanı</Label>
+              <div className="grid grid-cols-1 gap-2">
+                {Object.entries(workScheduleLabels).map(([key, label]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`schedule-${key}`}
+                      checked={editForm.work_schedules[key as WorkSchedule]}
+                      onCheckedChange={(checked) =>
+                        setEditForm({
+                          ...editForm,
+                          work_schedules: {
+                            ...editForm.work_schedules,
+                            [key]: !!checked,
+                          },
+                        })
+                      }
+                    />
+                    <label htmlFor={`schedule-${key}`} className="text-sm cursor-pointer">
                       {label}
                     </label>
                   </div>

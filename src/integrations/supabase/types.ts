@@ -111,6 +111,7 @@ export type Database = {
           photo_url: string
           qualifications: Database["public"]["Enums"]["qualification"][]
           smoking: Database["public"]["Enums"]["smoking_status"]
+          work_schedules: Database["public"]["Enums"]["work_schedule"][]
           work_types: Database["public"]["Enums"]["work_type"][]
         }[]
       }
