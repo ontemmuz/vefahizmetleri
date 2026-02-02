@@ -481,158 +481,158 @@ const Apply = () => {
                   </div>
                 </div>
 
-                {/* Birth Date */}
-                <div className="space-y-2">
-                  <Label htmlFor="birthDate">Doğum Tarihi</Label>
-                  <Input
-                    id="birthDate"
-                    name="birthDate"
-                    type="date"
-                    value={formData.birthDate}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </div>
-
-                {/* Gender */}
-                <div className="space-y-2">
-                  <Label>Cinsiyet</Label>
-                  <div className="flex gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="female"
-                        checked={gender === "female"}
-                        onChange={(e) => setGender(e.target.value as Gender)}
-                        className="w-4 h-4 text-primary"
-                      />
-                      <span className="text-sm font-medium">Kadın</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="male"
-                        checked={gender === "male"}
-                        onChange={(e) => setGender(e.target.value as Gender)}
-                        className="w-4 h-4 text-primary"
-                      />
-                      <span className="text-sm font-medium">Erkek</span>
-                    </label>
+                {/* Birth Date & Gender */}
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="birthDate">Doğum Tarihi</Label>
+                    <Input
+                      id="birthDate"
+                      name="birthDate"
+                      type="date"
+                      value={formData.birthDate}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cinsiyet</Label>
+                    <div className="flex gap-4 h-10 items-center">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="gender"
+                          value="female"
+                          checked={gender === "female"}
+                          onChange={(e) => setGender(e.target.value as Gender)}
+                          className="w-4 h-4 text-primary"
+                        />
+                        <span className="text-sm font-medium">Kadın</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="gender"
+                          value="male"
+                          checked={gender === "male"}
+                          onChange={(e) => setGender(e.target.value as Gender)}
+                          className="w-4 h-4 text-primary"
+                        />
+                        <span className="text-sm font-medium">Erkek</span>
+                      </label>
+                    </div>
                   </div>
                 </div>
 
-                {/* City */}
-                <div className="space-y-2">
-                  <Label htmlFor="city">Yaşadığınız İl</Label>
-                  <Select
-                    value={formData.city}
-                    onValueChange={(value) => setFormData((prev) => ({ ...prev, city: value }))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="İl seçiniz" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[300px]">
-                      {/* Öncelikli iller */}
-                      <SelectItem value="Kocaeli">Kocaeli</SelectItem>
-                      <SelectItem value="İstanbul">İstanbul</SelectItem>
-                      <SelectItem value="İzmir">İzmir</SelectItem>
-                      <SelectItem value="Ankara">Ankara</SelectItem>
-                      {/* Diğer iller alfabetik */}
-                      <SelectItem value="Adana">Adana</SelectItem>
-                      <SelectItem value="Adıyaman">Adıyaman</SelectItem>
-                      <SelectItem value="Afyonkarahisar">Afyonkarahisar</SelectItem>
-                      <SelectItem value="Ağrı">Ağrı</SelectItem>
-                      <SelectItem value="Aksaray">Aksaray</SelectItem>
-                      <SelectItem value="Amasya">Amasya</SelectItem>
-                      <SelectItem value="Antalya">Antalya</SelectItem>
-                      <SelectItem value="Ardahan">Ardahan</SelectItem>
-                      <SelectItem value="Artvin">Artvin</SelectItem>
-                      <SelectItem value="Aydın">Aydın</SelectItem>
-                      <SelectItem value="Balıkesir">Balıkesir</SelectItem>
-                      <SelectItem value="Bartın">Bartın</SelectItem>
-                      <SelectItem value="Batman">Batman</SelectItem>
-                      <SelectItem value="Bayburt">Bayburt</SelectItem>
-                      <SelectItem value="Bilecik">Bilecik</SelectItem>
-                      <SelectItem value="Bingöl">Bingöl</SelectItem>
-                      <SelectItem value="Bitlis">Bitlis</SelectItem>
-                      <SelectItem value="Bolu">Bolu</SelectItem>
-                      <SelectItem value="Burdur">Burdur</SelectItem>
-                      <SelectItem value="Bursa">Bursa</SelectItem>
-                      <SelectItem value="Çanakkale">Çanakkale</SelectItem>
-                      <SelectItem value="Çankırı">Çankırı</SelectItem>
-                      <SelectItem value="Çorum">Çorum</SelectItem>
-                      <SelectItem value="Denizli">Denizli</SelectItem>
-                      <SelectItem value="Diyarbakır">Diyarbakır</SelectItem>
-                      <SelectItem value="Düzce">Düzce</SelectItem>
-                      <SelectItem value="Edirne">Edirne</SelectItem>
-                      <SelectItem value="Elazığ">Elazığ</SelectItem>
-                      <SelectItem value="Erzincan">Erzincan</SelectItem>
-                      <SelectItem value="Erzurum">Erzurum</SelectItem>
-                      <SelectItem value="Eskişehir">Eskişehir</SelectItem>
-                      <SelectItem value="Gaziantep">Gaziantep</SelectItem>
-                      <SelectItem value="Giresun">Giresun</SelectItem>
-                      <SelectItem value="Gümüşhane">Gümüşhane</SelectItem>
-                      <SelectItem value="Hakkari">Hakkari</SelectItem>
-                      <SelectItem value="Hatay">Hatay</SelectItem>
-                      <SelectItem value="Iğdır">Iğdır</SelectItem>
-                      <SelectItem value="Isparta">Isparta</SelectItem>
-                      <SelectItem value="Kahramanmaraş">Kahramanmaraş</SelectItem>
-                      <SelectItem value="Karabük">Karabük</SelectItem>
-                      <SelectItem value="Karaman">Karaman</SelectItem>
-                      <SelectItem value="Kars">Kars</SelectItem>
-                      <SelectItem value="Kastamonu">Kastamonu</SelectItem>
-                      <SelectItem value="Kayseri">Kayseri</SelectItem>
-                      <SelectItem value="Kilis">Kilis</SelectItem>
-                      <SelectItem value="Kırıkkale">Kırıkkale</SelectItem>
-                      <SelectItem value="Kırklareli">Kırklareli</SelectItem>
-                      <SelectItem value="Kırşehir">Kırşehir</SelectItem>
-                      <SelectItem value="Konya">Konya</SelectItem>
-                      <SelectItem value="Kütahya">Kütahya</SelectItem>
-                      <SelectItem value="Malatya">Malatya</SelectItem>
-                      <SelectItem value="Manisa">Manisa</SelectItem>
-                      <SelectItem value="Mardin">Mardin</SelectItem>
-                      <SelectItem value="Mersin">Mersin</SelectItem>
-                      <SelectItem value="Muğla">Muğla</SelectItem>
-                      <SelectItem value="Muş">Muş</SelectItem>
-                      <SelectItem value="Nevşehir">Nevşehir</SelectItem>
-                      <SelectItem value="Niğde">Niğde</SelectItem>
-                      <SelectItem value="Ordu">Ordu</SelectItem>
-                      <SelectItem value="Osmaniye">Osmaniye</SelectItem>
-                      <SelectItem value="Rize">Rize</SelectItem>
-                      <SelectItem value="Sakarya">Sakarya</SelectItem>
-                      <SelectItem value="Samsun">Samsun</SelectItem>
-                      <SelectItem value="Şanlıurfa">Şanlıurfa</SelectItem>
-                      <SelectItem value="Siirt">Siirt</SelectItem>
-                      <SelectItem value="Sinop">Sinop</SelectItem>
-                      <SelectItem value="Şırnak">Şırnak</SelectItem>
-                      <SelectItem value="Sivas">Sivas</SelectItem>
-                      <SelectItem value="Tekirdağ">Tekirdağ</SelectItem>
-                      <SelectItem value="Tokat">Tokat</SelectItem>
-                      <SelectItem value="Trabzon">Trabzon</SelectItem>
-                      <SelectItem value="Tunceli">Tunceli</SelectItem>
-                      <SelectItem value="Uşak">Uşak</SelectItem>
-                      <SelectItem value="Van">Van</SelectItem>
-                      <SelectItem value="Yalova">Yalova</SelectItem>
-                      <SelectItem value="Yozgat">Yozgat</SelectItem>
-                      <SelectItem value="Zonguldak">Zonguldak</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Phone */}
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Cep Telefonu</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    placeholder="05XX XXX XX XX"
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                    required
-                  />
+                {/* City & Phone */}
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="city">Yaşadığınız İl</Label>
+                    <Select
+                      value={formData.city}
+                      onValueChange={(value) => setFormData((prev) => ({ ...prev, city: value }))}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="İl seçiniz" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[300px]">
+                        {/* Öncelikli iller */}
+                        <SelectItem value="Kocaeli">Kocaeli</SelectItem>
+                        <SelectItem value="İstanbul">İstanbul</SelectItem>
+                        <SelectItem value="İzmir">İzmir</SelectItem>
+                        <SelectItem value="Ankara">Ankara</SelectItem>
+                        {/* Diğer iller alfabetik */}
+                        <SelectItem value="Adana">Adana</SelectItem>
+                        <SelectItem value="Adıyaman">Adıyaman</SelectItem>
+                        <SelectItem value="Afyonkarahisar">Afyonkarahisar</SelectItem>
+                        <SelectItem value="Ağrı">Ağrı</SelectItem>
+                        <SelectItem value="Aksaray">Aksaray</SelectItem>
+                        <SelectItem value="Amasya">Amasya</SelectItem>
+                        <SelectItem value="Antalya">Antalya</SelectItem>
+                        <SelectItem value="Ardahan">Ardahan</SelectItem>
+                        <SelectItem value="Artvin">Artvin</SelectItem>
+                        <SelectItem value="Aydın">Aydın</SelectItem>
+                        <SelectItem value="Balıkesir">Balıkesir</SelectItem>
+                        <SelectItem value="Bartın">Bartın</SelectItem>
+                        <SelectItem value="Batman">Batman</SelectItem>
+                        <SelectItem value="Bayburt">Bayburt</SelectItem>
+                        <SelectItem value="Bilecik">Bilecik</SelectItem>
+                        <SelectItem value="Bingöl">Bingöl</SelectItem>
+                        <SelectItem value="Bitlis">Bitlis</SelectItem>
+                        <SelectItem value="Bolu">Bolu</SelectItem>
+                        <SelectItem value="Burdur">Burdur</SelectItem>
+                        <SelectItem value="Bursa">Bursa</SelectItem>
+                        <SelectItem value="Çanakkale">Çanakkale</SelectItem>
+                        <SelectItem value="Çankırı">Çankırı</SelectItem>
+                        <SelectItem value="Çorum">Çorum</SelectItem>
+                        <SelectItem value="Denizli">Denizli</SelectItem>
+                        <SelectItem value="Diyarbakır">Diyarbakır</SelectItem>
+                        <SelectItem value="Düzce">Düzce</SelectItem>
+                        <SelectItem value="Edirne">Edirne</SelectItem>
+                        <SelectItem value="Elazığ">Elazığ</SelectItem>
+                        <SelectItem value="Erzincan">Erzincan</SelectItem>
+                        <SelectItem value="Erzurum">Erzurum</SelectItem>
+                        <SelectItem value="Eskişehir">Eskişehir</SelectItem>
+                        <SelectItem value="Gaziantep">Gaziantep</SelectItem>
+                        <SelectItem value="Giresun">Giresun</SelectItem>
+                        <SelectItem value="Gümüşhane">Gümüşhane</SelectItem>
+                        <SelectItem value="Hakkari">Hakkari</SelectItem>
+                        <SelectItem value="Hatay">Hatay</SelectItem>
+                        <SelectItem value="Iğdır">Iğdır</SelectItem>
+                        <SelectItem value="Isparta">Isparta</SelectItem>
+                        <SelectItem value="Kahramanmaraş">Kahramanmaraş</SelectItem>
+                        <SelectItem value="Karabük">Karabük</SelectItem>
+                        <SelectItem value="Karaman">Karaman</SelectItem>
+                        <SelectItem value="Kars">Kars</SelectItem>
+                        <SelectItem value="Kastamonu">Kastamonu</SelectItem>
+                        <SelectItem value="Kayseri">Kayseri</SelectItem>
+                        <SelectItem value="Kilis">Kilis</SelectItem>
+                        <SelectItem value="Kırıkkale">Kırıkkale</SelectItem>
+                        <SelectItem value="Kırklareli">Kırklareli</SelectItem>
+                        <SelectItem value="Kırşehir">Kırşehir</SelectItem>
+                        <SelectItem value="Konya">Konya</SelectItem>
+                        <SelectItem value="Kütahya">Kütahya</SelectItem>
+                        <SelectItem value="Malatya">Malatya</SelectItem>
+                        <SelectItem value="Manisa">Manisa</SelectItem>
+                        <SelectItem value="Mardin">Mardin</SelectItem>
+                        <SelectItem value="Mersin">Mersin</SelectItem>
+                        <SelectItem value="Muğla">Muğla</SelectItem>
+                        <SelectItem value="Muş">Muş</SelectItem>
+                        <SelectItem value="Nevşehir">Nevşehir</SelectItem>
+                        <SelectItem value="Niğde">Niğde</SelectItem>
+                        <SelectItem value="Ordu">Ordu</SelectItem>
+                        <SelectItem value="Osmaniye">Osmaniye</SelectItem>
+                        <SelectItem value="Rize">Rize</SelectItem>
+                        <SelectItem value="Sakarya">Sakarya</SelectItem>
+                        <SelectItem value="Samsun">Samsun</SelectItem>
+                        <SelectItem value="Şanlıurfa">Şanlıurfa</SelectItem>
+                        <SelectItem value="Siirt">Siirt</SelectItem>
+                        <SelectItem value="Sinop">Sinop</SelectItem>
+                        <SelectItem value="Şırnak">Şırnak</SelectItem>
+                        <SelectItem value="Sivas">Sivas</SelectItem>
+                        <SelectItem value="Tekirdağ">Tekirdağ</SelectItem>
+                        <SelectItem value="Tokat">Tokat</SelectItem>
+                        <SelectItem value="Trabzon">Trabzon</SelectItem>
+                        <SelectItem value="Tunceli">Tunceli</SelectItem>
+                        <SelectItem value="Uşak">Uşak</SelectItem>
+                        <SelectItem value="Van">Van</SelectItem>
+                        <SelectItem value="Yalova">Yalova</SelectItem>
+                        <SelectItem value="Yozgat">Yozgat</SelectItem>
+                        <SelectItem value="Zonguldak">Zonguldak</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Cep Telefonu</Label>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      placeholder="05XX XXX XX XX"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
                 </div>
 
                 {/* Work Types */}
