@@ -4,7 +4,7 @@ import { Upload, User, Loader2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +42,10 @@ const Apply = () => {
   const [languages, setLanguages] = useState<LanguageEntry[]>([]);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("");
   const [selectedLevel, setSelectedLevel] = useState<string>("");
+  const [selectedWorkType, setSelectedWorkType] = useState<WorkType | "">("");
+  const [selectedWorkTypes, setSelectedWorkTypes] = useState<WorkType[]>([]);
+  const [selectedQualification, setSelectedQualification] = useState<Qualification | "">("");
+  const [selectedQualifications, setSelectedQualifications] = useState<Qualification[]>([]);
   // Honeypot field for bot detection
   const [honeypot, setHoneypot] = useState("");
   // Math CAPTCHA for additional security
@@ -54,32 +58,6 @@ const Apply = () => {
     birthDate: "",
     city: "",
     phone: "",
-    workTypes: {
-      child_care: false,
-      mother_care: false,
-      father_care: false,
-      hospital_companion: false,
-      apartment_cleaning: false,
-      office_cleaning: false,
-      post_construction_cleaning: false,
-    },
-    qualifications: {
-      chess: false,
-      swimming: false,
-      yoga: false,
-      violin: false,
-      guitar: false,
-      piano: false,
-      flute: false,
-      baglama: false,
-      cello: false,
-      saxophone: false,
-      clarinet: false,
-      drums: false,
-      electric_guitar: false,
-      trumpet: false,
-      violoncello: false,
-    },
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,24 +65,40 @@ const Apply = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleWorkTypeChange = (type: WorkType) => {
-    setFormData((prev) => ({
-      ...prev,
-      workTypes: {
-        ...prev.workTypes,
-        [type]: !prev.workTypes[type],
-      },
-    }));
+  const handleAddWorkType = () => {
+    if (!selectedWorkType) return;
+    if (selectedWorkTypes.includes(selectedWorkType)) {
+      toast({
+        title: "Zaten ekli",
+        description: "Bu çalışma şekli zaten listenizde mevcut.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSelectedWorkTypes([...selectedWorkTypes, selectedWorkType]);
+    setSelectedWorkType("");
   };
 
-  const handleQualificationChange = (qualification: Qualification) => {
-    setFormData((prev) => ({
-      ...prev,
-      qualifications: {
-        ...prev.qualifications,
-        [qualification]: !prev.qualifications[qualification],
-      },
-    }));
+  const handleRemoveWorkType = (type: WorkType) => {
+    setSelectedWorkTypes(selectedWorkTypes.filter(t => t !== type));
+  };
+
+  const handleAddQualification = () => {
+    if (!selectedQualification) return;
+    if (selectedQualifications.includes(selectedQualification)) {
+      toast({
+        title: "Zaten ekli",
+        description: "Bu nitelik zaten listenizde mevcut.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSelectedQualifications([...selectedQualifications, selectedQualification]);
+    setSelectedQualification("");
+  };
+
+  const handleRemoveQualification = (qual: Qualification) => {
+    setSelectedQualifications(selectedQualifications.filter(q => q !== qual));
   };
 
   const handleAddLanguage = () => {
@@ -197,7 +191,6 @@ const Apply = () => {
     }
 
     // Work type validation (at least one must be selected)
-    const selectedWorkTypes = Object.values(formData.workTypes).filter(Boolean);
     if (selectedWorkTypes.length === 0) {
       toast({
         title: "Çalışma şekli seçilmedi",
@@ -335,15 +328,7 @@ const Apply = () => {
         photoFileName = uploadData.fileName;
       }
 
-      // Get selected work types as array
-      const selectedWorkTypes = (Object.entries(formData.workTypes)
-        .filter(([_, selected]) => selected)
-        .map(([type]) => type)) as WorkType[];
-
-      // Get selected qualifications as array
-      const selectedQualifications = (Object.entries(formData.qualifications)
-        .filter(([_, selected]) => selected)
-        .map(([qualification]) => qualification)) as Qualification[];
+      // Work types and qualifications are already arrays from state
 
       // Submit application via secure edge function with rate limiting
       const { data, error } = await supabase.functions.invoke('submit-application', {
@@ -638,63 +623,157 @@ const Apply = () => {
                 {/* Work Types */}
                 <div className="space-y-4">
                   <Label>Çalışma Şekli (Birden fazla seçebilirsiniz)</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { id: "child_care" as WorkType, label: "Çocuk Bakımı" },
-                      { id: "mother_care" as WorkType, label: "Anne Bakımı" },
-                      { id: "father_care" as WorkType, label: "Baba Bakımı" },
-                      { id: "hospital_companion" as WorkType, label: "Hastane Refakatçisi" },
-                      { id: "apartment_cleaning" as WorkType, label: "Daire Temizliği" },
-                      { id: "office_cleaning" as WorkType, label: "Ofis Temizliği" },
-                      { id: "post_construction_cleaning" as WorkType, label: "İnşaat Sonrası Temizlik" },
-                    ].map((type) => (
-                      <label
-                        key={type.id}
-                        className="flex items-center gap-3 p-3 rounded-xl border border-border bg-background hover:border-primary/50 cursor-pointer transition-colors"
-                      >
-                        <Checkbox
-                          checked={formData.workTypes[type.id]}
-                          onCheckedChange={() => handleWorkTypeChange(type.id)}
-                        />
-                        <span className="text-sm font-medium text-foreground">{type.label}</span>
-                      </label>
-                    ))}
+                  
+                  {/* Add Work Type Form */}
+                  <div className="flex flex-col md:flex-row gap-3">
+                    <Select value={selectedWorkType} onValueChange={(v) => setSelectedWorkType(v as WorkType)}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Çalışma şekli seçiniz" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        {[
+                          { id: "child_care" as WorkType, label: "Çocuk Bakımı" },
+                          { id: "mother_care" as WorkType, label: "Anne Bakımı" },
+                          { id: "father_care" as WorkType, label: "Baba Bakımı" },
+                          { id: "hospital_companion" as WorkType, label: "Hastane Refakatçisi" },
+                          { id: "apartment_cleaning" as WorkType, label: "Daire Temizliği" },
+                          { id: "office_cleaning" as WorkType, label: "Ofis Temizliği" },
+                          { id: "post_construction_cleaning" as WorkType, label: "İnşaat Sonrası Temizlik" },
+                        ].filter(type => !selectedWorkTypes.includes(type.id)).map((type) => (
+                          <SelectItem key={type.id} value={type.id}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={handleAddWorkType}
+                      disabled={!selectedWorkType}
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Ekle
+                    </Button>
                   </div>
+
+                  {/* Added Work Types List */}
+                  {selectedWorkTypes.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedWorkTypes.map((type) => {
+                        const workTypeLabels: Record<WorkType, string> = {
+                          child_care: "Çocuk Bakımı",
+                          mother_care: "Anne Bakımı",
+                          father_care: "Baba Bakımı",
+                          hospital_companion: "Hastane Refakatçisi",
+                          apartment_cleaning: "Daire Temizliği",
+                          office_cleaning: "Ofis Temizliği",
+                          post_construction_cleaning: "İnşaat Sonrası Temizlik",
+                        };
+                        return (
+                          <div
+                            key={type}
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                          >
+                            <span>{workTypeLabels[type]}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveWorkType(type)}
+                              className="hover:text-destructive transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Qualifications */}
                 <div className="space-y-4">
                   <Label>Nitelikleriniz (Birden fazla seçebilirsiniz)</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { id: "chess" as Qualification, label: "Satranç" },
-                      { id: "swimming" as Qualification, label: "Yüzme" },
-                      { id: "yoga" as Qualification, label: "Yoga" },
-                      { id: "violin" as Qualification, label: "Keman" },
-                      { id: "guitar" as Qualification, label: "Gitar" },
-                      { id: "piano" as Qualification, label: "Piyano" },
-                      { id: "flute" as Qualification, label: "Flüt" },
-                      { id: "baglama" as Qualification, label: "Bağlama" },
-                      { id: "cello" as Qualification, label: "Çello" },
-                      { id: "saxophone" as Qualification, label: "Saksafon" },
-                      { id: "clarinet" as Qualification, label: "Klarnet" },
-                      { id: "drums" as Qualification, label: "Davul" },
-                      { id: "electric_guitar" as Qualification, label: "Elektro Gitar" },
-                      { id: "trumpet" as Qualification, label: "Trompet" },
-                      { id: "violoncello" as Qualification, label: "Viyolensel" },
-                    ].map((qual) => (
-                      <label
-                        key={qual.id}
-                        className="flex items-center gap-3 p-3 rounded-xl border border-border bg-background hover:border-primary/50 cursor-pointer transition-colors"
-                      >
-                        <Checkbox
-                          checked={formData.qualifications[qual.id]}
-                          onCheckedChange={() => handleQualificationChange(qual.id)}
-                        />
-                        <span className="text-sm font-medium text-foreground">{qual.label}</span>
-                      </label>
-                    ))}
+                  
+                  {/* Add Qualification Form */}
+                  <div className="flex flex-col md:flex-row gap-3">
+                    <Select value={selectedQualification} onValueChange={(v) => setSelectedQualification(v as Qualification)}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Nitelik seçiniz" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        {[
+                          { id: "chess" as Qualification, label: "Satranç" },
+                          { id: "swimming" as Qualification, label: "Yüzme" },
+                          { id: "yoga" as Qualification, label: "Yoga" },
+                          { id: "violin" as Qualification, label: "Keman" },
+                          { id: "guitar" as Qualification, label: "Gitar" },
+                          { id: "piano" as Qualification, label: "Piyano" },
+                          { id: "flute" as Qualification, label: "Flüt" },
+                          { id: "baglama" as Qualification, label: "Bağlama" },
+                          { id: "cello" as Qualification, label: "Çello" },
+                          { id: "saxophone" as Qualification, label: "Saksafon" },
+                          { id: "clarinet" as Qualification, label: "Klarnet" },
+                          { id: "drums" as Qualification, label: "Davul" },
+                          { id: "electric_guitar" as Qualification, label: "Elektro Gitar" },
+                          { id: "trumpet" as Qualification, label: "Trompet" },
+                          { id: "violoncello" as Qualification, label: "Viyolensel" },
+                        ].filter(qual => !selectedQualifications.includes(qual.id)).map((qual) => (
+                          <SelectItem key={qual.id} value={qual.id}>
+                            {qual.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={handleAddQualification}
+                      disabled={!selectedQualification}
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Ekle
+                    </Button>
                   </div>
+
+                  {/* Added Qualifications List */}
+                  {selectedQualifications.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedQualifications.map((qual) => {
+                        const qualLabels: Record<Qualification, string> = {
+                          chess: "Satranç",
+                          swimming: "Yüzme",
+                          yoga: "Yoga",
+                          violin: "Keman",
+                          guitar: "Gitar",
+                          piano: "Piyano",
+                          flute: "Flüt",
+                          baglama: "Bağlama",
+                          cello: "Çello",
+                          saxophone: "Saksafon",
+                          clarinet: "Klarnet",
+                          drums: "Davul",
+                          electric_guitar: "Elektro Gitar",
+                          trumpet: "Trompet",
+                          violoncello: "Viyolensel",
+                        };
+                        return (
+                          <div
+                            key={qual}
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                          >
+                            <span>{qualLabels[qual]}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveQualification(qual)}
+                              className="hover:text-destructive transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Smoking Status */}
