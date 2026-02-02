@@ -17,7 +17,7 @@ import {
   ChevronDown,
   FileText,
 } from "lucide-react";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import {
   Document,
   Packer,
@@ -675,32 +675,70 @@ const Admin = () => {
     }
   };
 
-  const exportToExcel = () => {
-    const exportData = filteredApplications.map((app) => ({
-      "Ad": app.first_name,
-      "Soyad": app.last_name,
-      "Doğum Tarihi": new Date(app.birth_date).toLocaleDateString("tr-TR"),
-      "Cinsiyet": app.gender ? genderLabels[app.gender] : "",
-      "Sigara": app.smoking ? smokingLabels[app.smoking] : "",
-      "Şehir": app.city,
-      "Telefon": app.phone,
-      "Hizmetler": app.work_types.map((wt) => workTypeLabels[wt]).join(", "),
-      "Dil": app.languages 
-        ? (app.languages as LanguageEntry[]).map((l) => `${l.language}-${l.level}`).join(", ")
-        : "",
-      "Durum": statusLabels[app.status],
-      "Başvuru Tarihi": new Date(app.created_at).toLocaleDateString("tr-TR"),
-    }));
+  const exportToExcel = async () => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet("Başvurular");
+      
+      // Define columns
+      worksheet.columns = [
+        { header: "Ad", key: "firstName", width: 15 },
+        { header: "Soyad", key: "lastName", width: 15 },
+        { header: "Doğum Tarihi", key: "birthDate", width: 15 },
+        { header: "Cinsiyet", key: "gender", width: 12 },
+        { header: "Sigara", key: "smoking", width: 15 },
+        { header: "Şehir", key: "city", width: 15 },
+        { header: "Telefon", key: "phone", width: 18 },
+        { header: "Hizmetler", key: "services", width: 40 },
+        { header: "Dil", key: "languages", width: 30 },
+        { header: "Durum", key: "status", width: 12 },
+        { header: "Başvuru Tarihi", key: "applicationDate", width: 15 },
+      ];
+      
+      // Style header row
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFE0E7FF" },
+      };
+      
+      // Add data rows
+      filteredApplications.forEach((app) => {
+        worksheet.addRow({
+          firstName: app.first_name,
+          lastName: app.last_name,
+          birthDate: new Date(app.birth_date).toLocaleDateString("tr-TR"),
+          gender: app.gender ? genderLabels[app.gender] : "",
+          smoking: app.smoking ? smokingLabels[app.smoking] : "",
+          city: app.city,
+          phone: app.phone,
+          services: app.work_types.map((wt) => workTypeLabels[wt]).join(", "),
+          languages: app.languages 
+            ? (app.languages as LanguageEntry[]).map((l) => `${l.language}-${l.level}`).join(", ")
+            : "",
+          status: statusLabels[app.status],
+          applicationDate: new Date(app.created_at).toLocaleDateString("tr-TR"),
+        });
+      });
+      
+      // Generate and download file
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      saveAs(blob, "basvurular.xlsx");
 
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Başvurular");
-    XLSX.writeFile(wb, "basvurular.xlsx");
-
-    toast({
-      title: "Başarılı",
-      description: "Excel dosyası indirildi.",
-    });
+      toast({
+        title: "Başarılı",
+        description: "Excel dosyası indirildi.",
+      });
+    } catch (error) {
+      if (import.meta.env.DEV) console.error("Error exporting to Excel:", error);
+      toast({
+        title: "Hata",
+        description: "Excel dosyası oluşturulurken bir hata oluştu.",
+        variant: "destructive",
+      });
+    }
   };
 
   const exportActiveWorkersToWord = async () => {
