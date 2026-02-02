@@ -85,7 +85,7 @@ const Contact = () => {
       setHoneypot("");
       setErrors({});
     } catch (error) {
-      console.error("Contact form error:", error);
+      if (import.meta.env.DEV) console.error("Contact form error:", error);
       toast({
         title: "Hata",
         description: error instanceof Error ? error.message : "Mesaj gönderilemedi. Lütfen tekrar deneyin.",

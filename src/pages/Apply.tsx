@@ -300,7 +300,7 @@ const Apply = () => {
         });
 
         if (uploadError) {
-          console.error('Upload error:', uploadError);
+          if (import.meta.env.DEV) console.error('Upload error:', uploadError);
           toast({
             title: "Fotoğraf yükleme hatası",
             description: "Fotoğraf yüklenirken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -349,7 +349,7 @@ const Apply = () => {
       });
 
       if (error) {
-        console.error('Submit error:', error);
+        if (import.meta.env.DEV) console.error('Submit error:', error);
         throw error;
       }
 
@@ -372,7 +372,7 @@ const Apply = () => {
       });
       navigate("/");
     } catch (error) {
-      console.error('Error submitting application:', error);
+      if (import.meta.env.DEV) console.error('Error submitting application:', error);
       toast({
         title: "Hata",
         description: "Başvuru gönderilirken bir hata oluştu. Lütfen tekrar deneyin.",

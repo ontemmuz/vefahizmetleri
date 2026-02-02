@@ -58,6 +58,35 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
+/**
+ * Sanitizes a CSS color value to prevent CSS injection attacks.
+ * Only allows safe color formats: hex colors, rgb/rgba/hsl/hsla functions, and CSS color names.
+ * @security ChartConfig colors must be from trusted sources only.
+ */
+const sanitizeColor = (color: string): string | null => {
+  if (!color || typeof color !== 'string') return null;
+  const trimmed = color.trim();
+  // Allow hex colors: #RGB, #RRGGBB, #RRGGBBAA
+  if (/^#[0-9A-Fa-f]{3,8}$/.test(trimmed)) return trimmed;
+  // Allow rgb(), rgba(), hsl(), hsla() with numbers, commas, spaces, dots, and percentages
+  if (/^(rgb|rgba|hsl|hsla)\([\d\s,.%]+\)$/.test(trimmed)) return trimmed;
+  // Allow CSS color keywords (basic validation - lowercase letters only)
+  if (/^[a-z]+$/.test(trimmed)) return trimmed;
+  // Reject anything else to prevent CSS injection
+  return null;
+};
+
+/**
+ * Sanitizes a CSS key name to prevent injection.
+ * Only allows alphanumeric characters, hyphens, and underscores.
+ */
+const sanitizeKey = (key: string): string | null => {
+  if (!key || typeof key !== 'string') return null;
+  const trimmed = key.trim();
+  if (/^[a-zA-Z0-9_-]+$/.test(trimmed)) return trimmed;
+  return null;
+};
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
@@ -65,23 +94,33 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null;
   }
 
+  // Build CSS rules with sanitized values
+  const cssRules = Object.entries(THEMES)
+    .map(([theme, prefix]) => {
+      const cssVariables = colorConfig
+        .map(([key, itemConfig]) => {
+          const rawColor = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+          const sanitizedColor = rawColor ? sanitizeColor(rawColor) : null;
+          const sanitizedKey = sanitizeKey(key);
+          if (sanitizedColor && sanitizedKey) {
+            return `  --color-${sanitizedKey}: ${sanitizedColor};`;
+          }
+          return null;
+        })
+        .filter(Boolean)
+        .join("\n");
+      
+      return cssVariables ? `${prefix} [data-chart=${id}] {\n${cssVariables}\n}` : null;
+    })
+    .filter(Boolean)
+    .join("\n");
+
+  if (!cssRules) return null;
+
   return (
     <style
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join("\n")}
-}
-`,
-          )
-          .join("\n"),
+        __html: cssRules,
       }}
     />
   );

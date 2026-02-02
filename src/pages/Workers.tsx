@@ -116,7 +116,7 @@ const Workers = () => {
         error
       } = await supabase.rpc('get_active_worker_profiles');
       if (error) {
-        console.error("Error fetching workers:", error);
+        if (import.meta.env.DEV) console.error("Error fetching workers:", error);
         return;
       }
 
@@ -135,7 +135,7 @@ const Workers = () => {
               };
             }
           } catch (err) {
-            console.error("Error getting signed URL for worker:", worker.id, err);
+            if (import.meta.env.DEV) console.error("Error getting signed URL for worker:", worker.id, err);
           }
           return {
             ...worker,
@@ -146,7 +146,7 @@ const Workers = () => {
       }));
       setWorkers(workersWithPhotos);
     } catch (error) {
-      console.error("Error:", error);
+      if (import.meta.env.DEV) console.error("Error:", error);
     } finally {
       setLoading(false);
     }
