@@ -24,6 +24,7 @@ export type Database = {
           id: string
           languages: Json | null
           last_name: string
+          notes: string | null
           phone: string
           photo_url: string | null
           qualifications: Database["public"]["Enums"]["qualification"][]
@@ -42,6 +43,7 @@ export type Database = {
           id?: string
           languages?: Json | null
           last_name: string
+          notes?: string | null
           phone: string
           photo_url?: string | null
           qualifications?: Database["public"]["Enums"]["qualification"][]
@@ -60,6 +62,7 @@ export type Database = {
           id?: string
           languages?: Json | null
           last_name?: string
+          notes?: string | null
           phone?: string
           photo_url?: string | null
           qualifications?: Database["public"]["Enums"]["qualification"][]

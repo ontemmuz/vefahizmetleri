@@ -106,6 +106,7 @@ interface Application {
   created_at: string;
   updated_at: string;
   languages: unknown;
+  notes: string | null;
 }
 
 const statusLabels: Record<ApplicationStatus, string> = {
@@ -239,6 +240,7 @@ const Admin = () => {
     },
     languages: [] as LanguageEntry[],
     photo_url: null as string | null,
+    notes: "",
   });
   const [newPhoto, setNewPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -553,6 +555,7 @@ const Admin = () => {
       },
       languages: (app.languages as LanguageEntry[]) || [],
       photo_url: app.photo_url,
+      notes: app.notes || "",
     });
     setPhotoPreview(signedUrls[app.id] || null);
     setNewPhoto(null);
@@ -654,6 +657,7 @@ const Admin = () => {
           qualifications: qualifications,
           languages: JSON.parse(JSON.stringify(editForm.languages)),
           photo_url: photoUrl,
+          notes: editForm.notes || null,
         })
         .eq("id", editingApp.id);
 
@@ -684,6 +688,7 @@ const Admin = () => {
                 qualifications: qualifications,
                 languages: editForm.languages,
                 photo_url: photoUrl,
+                notes: editForm.notes || null,
               }
             : app
         )
@@ -1708,6 +1713,7 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>Bilgi</TableHead>
                     <TableHead>İşlemler</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1812,6 +1818,15 @@ const Admin = () => {
                               </Badge>
                             )}
                           </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {app.notes ? (
+                          <span className="text-sm max-w-[200px] truncate block" title={app.notes}>
+                            {app.notes.length > 50 ? app.notes.slice(0, 50) + "..." : app.notes}
+                          </span>
                         ) : (
                           <span className="text-muted-foreground text-xs">-</span>
                         )}
@@ -2150,6 +2165,22 @@ const Admin = () => {
                   </Button>
                 )}
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Bilgi (Yönetici Notu)</Label>
+              <textarea
+                value={editForm.notes}
+                onChange={(e) => {
+                  const value = e.target.value.slice(0, 500);
+                  setEditForm({ ...editForm, notes: value });
+                }}
+                placeholder="Bu kişi hakkında notlarınızı buraya yazabilirsiniz... (max 500 karakter)"
+                className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
+                maxLength={500}
+              />
+              <p className="text-xs text-muted-foreground text-right">
+                {editForm.notes.length}/500
+              </p>
             </div>
           </div>
           <DialogFooter>
