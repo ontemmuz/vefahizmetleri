@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 
 type WorkType = "child_care" | "mother_care" | "father_care" | "hospital_companion" | "apartment_cleaning" | "office_cleaning" | "post_construction_cleaning";
@@ -441,6 +442,7 @@ const Workers = () => {
             <p className="text-muted-foreground">Henüz onaylanmış çalışan bulunmamaktadır.</p>
           </div>}
       </div>
+      <Footer />
     </div>;
 };
 export default Workers;

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { useState } from "react";
 import { contactFormSchema } from "@/lib/validation";
 import { supabase } from "@/integrations/supabase/client";
@@ -269,6 +270,7 @@ const Contact = () => {
           </Card>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };
