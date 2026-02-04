@@ -19,6 +19,7 @@ export type Database = {
           birth_date: string
           city: string
           created_at: string
+          detail: string | null
           first_name: string
           gender: Database["public"]["Enums"]["gender"]
           id: string
@@ -38,6 +39,7 @@ export type Database = {
           birth_date: string
           city: string
           created_at?: string
+          detail?: string | null
           first_name: string
           gender: Database["public"]["Enums"]["gender"]
           id?: string
@@ -57,6 +59,7 @@ export type Database = {
           birth_date?: string
           city?: string
           created_at?: string
+          detail?: string | null
           first_name?: string
           gender?: Database["public"]["Enums"]["gender"]
           id?: string
@@ -106,12 +109,12 @@ export type Database = {
           birth_date: string
           city: string
           created_at: string
+          detail: string
           first_name: string
           gender: Database["public"]["Enums"]["gender"]
           id: string
           languages: Json
           last_name: string
-          notes: string
           photo_url: string
           qualifications: Database["public"]["Enums"]["qualification"][]
           smoking: Database["public"]["Enums"]["smoking_status"]

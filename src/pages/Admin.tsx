@@ -107,6 +107,7 @@ interface Application {
   updated_at: string;
   languages: unknown;
   notes: string | null;
+  detail: string | null;
 }
 
 const statusLabels: Record<ApplicationStatus, string> = {
@@ -241,6 +242,7 @@ const Admin = () => {
     languages: [] as LanguageEntry[],
     photo_url: null as string | null,
     notes: "",
+    detail: "",
   });
   const [newPhoto, setNewPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -556,6 +558,7 @@ const Admin = () => {
       languages: (app.languages as LanguageEntry[]) || [],
       photo_url: app.photo_url,
       notes: app.notes || "",
+      detail: app.detail || "",
     });
     setPhotoPreview(signedUrls[app.id] || null);
     setNewPhoto(null);
@@ -658,6 +661,7 @@ const Admin = () => {
           languages: JSON.parse(JSON.stringify(editForm.languages)),
           photo_url: photoUrl,
           notes: editForm.notes || null,
+          detail: editForm.detail || null,
         })
         .eq("id", editingApp.id);
 
@@ -689,6 +693,7 @@ const Admin = () => {
                 languages: editForm.languages,
                 photo_url: photoUrl,
                 notes: editForm.notes || null,
+                detail: editForm.detail || null,
               }
             : app
         )
@@ -1713,6 +1718,7 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>Bilgi</TableHead>
                     <TableHead>Detay</TableHead>
                     <TableHead>İşlemler</TableHead>
                   </TableRow>
@@ -1826,6 +1832,15 @@ const Admin = () => {
                         {app.notes ? (
                           <span className="text-sm max-w-[200px] truncate block" title={app.notes}>
                             {app.notes.length > 50 ? app.notes.slice(0, 50) + "..." : app.notes}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {app.detail ? (
+                          <span className="text-sm max-w-[200px] truncate block" title={app.detail}>
+                            {app.detail.length > 50 ? app.detail.slice(0, 50) + "..." : app.detail}
                           </span>
                         ) : (
                           <span className="text-muted-foreground text-xs">-</span>
@@ -2167,19 +2182,35 @@ const Admin = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Detay (Yönetici Notu)</Label>
+              <Label>Bilgi (Yönetici Notu - Sadece Yönetici Görür)</Label>
               <textarea
                 value={editForm.notes}
                 onChange={(e) => {
                   const value = e.target.value.slice(0, 500);
                   setEditForm({ ...editForm, notes: value });
                 }}
-                placeholder="Bu kişi hakkında detay bilgilerini buraya yazabilirsiniz... (max 500 karakter)"
-                className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
+                placeholder="Bu kişi hakkında dahili notlarınızı buraya yazabilirsiniz... (max 500 karakter)"
+                className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
                 maxLength={500}
               />
               <p className="text-xs text-muted-foreground text-right">
                 {editForm.notes.length}/500
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label>Detay (Çalışan Profilinde Görünür)</Label>
+              <textarea
+                value={editForm.detail}
+                onChange={(e) => {
+                  const value = e.target.value.slice(0, 500);
+                  setEditForm({ ...editForm, detail: value });
+                }}
+                placeholder="Çalışan profilinde gösterilecek detay bilgisi... (max 500 karakter)"
+                className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
+                maxLength={500}
+              />
+              <p className="text-xs text-muted-foreground text-right">
+                {editForm.detail.length}/500
               </p>
             </div>
           </div>

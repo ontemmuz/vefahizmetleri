@@ -37,7 +37,7 @@ interface Worker {
   qualifications?: Qualification[];
   photo_url: string | null;
   languages: unknown;
-  notes?: string | null;
+  detail?: string | null;
 }
 
 const genderLabels: Record<Gender, string> = {
@@ -386,7 +386,7 @@ const Workers = () => {
                         </div>
                         </div>}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    {worker.notes && (
+                    {worker.detail && (
                       <Button 
                         variant="secondary" 
                         size="sm" 
@@ -469,7 +469,7 @@ const Workers = () => {
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-foreground whitespace-pre-wrap">
-              {selectedWorker?.notes}
+              {selectedWorker?.detail}
             </p>
           </div>
         </DialogContent>
