@@ -29,7 +29,7 @@ interface Worker {
   first_name: string;
   last_name: string;
   city: string;
-  birth_date: string;
+  age_range: string;
   gender?: Gender;
   smoking?: SmokingStatus;
   work_types: WorkType[];
@@ -103,15 +103,12 @@ const getCategoryIcon = (workTypes: WorkType[]) => {
   if (workTypes.includes("child_care")) return Baby;
   return Heart;
 };
-const calculateAge = (birthDate: string) => {
-  const today = new Date();
-  const birth = new Date(birthDate);
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDiff = today.getMonth() - birth.getMonth();
-  if (monthDiff < 0 || monthDiff === 0 && today.getDate() < birth.getDate()) {
-    age--;
-  }
-  return age;
+const ageRangeLabels: Record<string, string> = {
+  "18-24": "18-24 yaş",
+  "25-34": "25-34 yaş",
+  "35-44": "35-44 yaş",
+  "45-54": "45-54 yaş",
+  "55+": "55+ yaş"
 };
 const maskName = (lastName: string) => {
   if (lastName.length <= 1) return lastName + "*****";
@@ -426,7 +423,7 @@ const Workers = () => {
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <User className="w-4 h-4 text-primary" />
-                        <span>{calculateAge(worker.birth_date)} yaşında{worker.gender ? `, ${genderLabels[worker.gender]}` : ""}{worker.smoking ? `, ${smokingLabels[worker.smoking]}` : ""}</span>
+                        <span>{ageRangeLabels[worker.age_range] || worker.age_range}{worker.gender ? `, ${genderLabels[worker.gender]}` : ""}{worker.smoking ? `, ${smokingLabels[worker.smoking]}` : ""}</span>
                       </div>
                       {worker.languages && Array.isArray(worker.languages) && worker.languages.length > 0 && <div className="flex items-start gap-2 text-sm text-muted-foreground">
                           <Globe className="w-4 h-4 text-primary mt-0.5 shrink-0" />

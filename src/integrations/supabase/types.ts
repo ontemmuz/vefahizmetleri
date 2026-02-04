@@ -106,7 +106,7 @@ export type Database = {
       get_active_worker_profiles: {
         Args: never
         Returns: {
-          birth_date: string
+          age_range: string
           city: string
           created_at: string
           detail: string
