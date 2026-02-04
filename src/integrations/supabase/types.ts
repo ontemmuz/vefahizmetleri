@@ -111,6 +111,7 @@ export type Database = {
           id: string
           languages: Json
           last_name: string
+          notes: string
           photo_url: string
           qualifications: Database["public"]["Enums"]["qualification"][]
           smoking: Database["public"]["Enums"]["smoking_status"]

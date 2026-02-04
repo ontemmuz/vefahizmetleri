@@ -4,6 +4,12 @@ import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X, Award, Clo
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +37,7 @@ interface Worker {
   qualifications?: Qualification[];
   photo_url: string | null;
   languages: unknown;
+  notes?: string | null;
 }
 
 const genderLabels: Record<Gender, string> = {
@@ -120,6 +127,7 @@ const Workers = () => {
   const [selectedGenders, setSelectedGenders] = useState<Gender[]>([]);
   const [selectedSmokingStatuses, setSelectedSmokingStatuses] = useState<SmokingStatus[]>([]);
   const [selectedQualifications, setSelectedQualifications] = useState<Qualification[]>([]);
+  const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
 
   useEffect(() => {
     fetchWorkers();
@@ -378,9 +386,16 @@ const Workers = () => {
                         </div>
                         </div>}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <Button variant="secondary" size="sm" className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
-                      Detayları Görüntüle
-                    </Button>
+                    {worker.notes && (
+                      <Button 
+                        variant="secondary" 
+                        size="sm" 
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all"
+                        onClick={() => setSelectedWorker(worker)}
+                      >
+                        Detayları Görüntüle
+                      </Button>
+                    )}
                   </div>
 
                   <CardContent className="p-5">
@@ -443,6 +458,22 @@ const Workers = () => {
           </div>}
       </div>
       <Footer />
+
+      {/* Detail Popup */}
+      <Dialog open={!!selectedWorker} onOpenChange={() => setSelectedWorker(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedWorker?.first_name} {selectedWorker ? maskName(selectedWorker.last_name) : ""} - Detaylar
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-foreground whitespace-pre-wrap">
+              {selectedWorker?.notes}
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>;
 };
 export default Workers;
