@@ -1713,7 +1713,7 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
-                    <TableHead>Bilgi</TableHead>
+                    <TableHead>Detay</TableHead>
                     <TableHead>İşlemler</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -2167,14 +2167,14 @@ const Admin = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Bilgi (Yönetici Notu)</Label>
+              <Label>Detay (Yönetici Notu)</Label>
               <textarea
                 value={editForm.notes}
                 onChange={(e) => {
                   const value = e.target.value.slice(0, 500);
                   setEditForm({ ...editForm, notes: value });
                 }}
-                placeholder="Bu kişi hakkında notlarınızı buraya yazabilirsiniz... (max 500 karakter)"
+                placeholder="Bu kişi hakkında detay bilgilerini buraya yazabilirsiniz... (max 500 karakter)"
                 className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
                 maxLength={500}
               />
