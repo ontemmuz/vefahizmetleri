@@ -105,10 +105,14 @@ const getCategoryIcon = (workTypes: WorkType[]) => {
 };
 const ageRangeLabels: Record<string, string> = {
   "18-24": "18-24 yaş",
-  "25-34": "25-34 yaş",
-  "35-44": "35-44 yaş",
-  "45-54": "45-54 yaş",
-  "55+": "55+ yaş"
+  "25-29": "25-29 yaş",
+  "30-34": "30-34 yaş",
+  "35-39": "35-39 yaş",
+  "40-44": "40-44 yaş",
+  "45-49": "45-49 yaş",
+  "50-54": "50-54 yaş",
+  "55-59": "55-59 yaş",
+  "60+": "60+ yaş"
 };
 const maskName = (lastName: string) => {
   if (lastName.length <= 1) return lastName + "*****";
