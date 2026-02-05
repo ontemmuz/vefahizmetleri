@@ -207,6 +207,31 @@ serve(async (req) => {
     // Sanitize and prepare data
     const sanitizedPhone = phone.replace(/\D/g, '');
     
+    // Check for duplicate phone number
+    const { data: existingPhone, error: phoneCheckError } = await supabase
+      .from('applications')
+      .select('id')
+      .eq('phone', sanitizedPhone)
+      .maybeSingle();
+
+    if (phoneCheckError) {
+      console.error('Phone check error:', phoneCheckError);
+      return new Response(
+        JSON.stringify({ error: 'Telefon numarası kontrol edilirken bir hata oluştu.' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (existingPhone) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Bu telefon numarası ile daha önce başvuru yapılmış. Lütfen farklı bir telefon numarası kullanın.',
+          code: 'DUPLICATE_PHONE'
+        }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
     const applicationData = {
       first_name: first_name.trim(),
       last_name: last_name.trim(),

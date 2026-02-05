@@ -386,6 +386,15 @@ const Apply = () => {
           });
           return;
         }
+        // Handle duplicate phone error
+        if (data.code === 'DUPLICATE_PHONE') {
+          toast({
+            title: "Telefon numarası kullanımda",
+            description: data.error,
+            variant: "destructive",
+          });
+          return;
+        }
         throw new Error(data.error);
       }
 
