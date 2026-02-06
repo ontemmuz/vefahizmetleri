@@ -108,6 +108,7 @@ interface Application {
   languages: unknown;
   notes: string | null;
   detail: string | null;
+  kvkk_consent: boolean;
 }
 
 const statusLabels: Record<ApplicationStatus, string> = {
@@ -1718,6 +1719,7 @@ const Admin = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableHead>
+                    <TableHead>KVKK</TableHead>
                     <TableHead>Bilgi</TableHead>
                     <TableHead>Detay</TableHead>
                     <TableHead>İşlemler</TableHead>
@@ -1827,6 +1829,11 @@ const Admin = () => {
                         ) : (
                           <span className="text-muted-foreground text-xs">-</span>
                         )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={app.kvkk_consent ? "default" : "destructive"} className="text-xs">
+                          {app.kvkk_consent ? "Onaylandı" : "Onaylanmadı"}
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         {app.notes ? (

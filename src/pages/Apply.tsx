@@ -380,6 +380,7 @@ const Apply = () => {
           qualifications: selectedQualifications,
           photo_url: photoFileName,
           languages: languages,
+          kvkk_consent: kvkkConsent,
           website: honeypot, // Honeypot field for bot detection
         }
       });
