@@ -1,9 +1,11 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X, Award, Clock } from "lucide-react";
+import { MapPin, Phone, Baby, Heart, Loader2, User, Globe, Filter, X, Award, Clock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -129,6 +131,11 @@ const Workers = () => {
   const [selectedSmokingStatuses, setSelectedSmokingStatuses] = useState<SmokingStatus[]>([]);
   const [selectedQualifications, setSelectedQualifications] = useState<Qualification[]>([]);
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
+  
+  // Dropdown selection states for "add" style filters
+  const [pendingWorkType, setPendingWorkType] = useState<WorkType | "">("");
+  const [pendingWorkSchedule, setPendingWorkSchedule] = useState<WorkSchedule | "">("");
+  const [pendingQualification, setPendingQualification] = useState<Qualification | "">();
 
   useEffect(() => {
     fetchWorkers();
@@ -177,20 +184,34 @@ const Workers = () => {
     }
   };
 
-  const toggleWorkType = (workType: WorkType) => {
-    setSelectedWorkTypes(prev =>
-      prev.includes(workType)
-        ? prev.filter(w => w !== workType)
-        : [...prev, workType]
-    );
+  const handleAddWorkType = () => {
+    if (!pendingWorkType || selectedWorkTypes.includes(pendingWorkType)) return;
+    setSelectedWorkTypes(prev => [...prev, pendingWorkType]);
+    setPendingWorkType("");
   };
 
-  const toggleWorkSchedule = (schedule: WorkSchedule) => {
-    setSelectedWorkSchedules(prev =>
-      prev.includes(schedule)
-        ? prev.filter(s => s !== schedule)
-        : [...prev, schedule]
-    );
+  const handleRemoveWorkType = (workType: WorkType) => {
+    setSelectedWorkTypes(prev => prev.filter(w => w !== workType));
+  };
+
+  const handleAddWorkSchedule = () => {
+    if (!pendingWorkSchedule || selectedWorkSchedules.includes(pendingWorkSchedule)) return;
+    setSelectedWorkSchedules(prev => [...prev, pendingWorkSchedule]);
+    setPendingWorkSchedule("");
+  };
+
+  const handleRemoveWorkSchedule = (schedule: WorkSchedule) => {
+    setSelectedWorkSchedules(prev => prev.filter(s => s !== schedule));
+  };
+
+  const handleAddQualification = () => {
+    if (!pendingQualification || selectedQualifications.includes(pendingQualification)) return;
+    setSelectedQualifications(prev => [...prev, pendingQualification]);
+    setPendingQualification("");
+  };
+
+  const handleRemoveQualification = (qualification: Qualification) => {
+    setSelectedQualifications(prev => prev.filter(q => q !== qualification));
   };
 
   const toggleGender = (gender: Gender) => {
@@ -209,20 +230,15 @@ const Workers = () => {
     );
   };
 
-  const toggleQualification = (qualification: Qualification) => {
-    setSelectedQualifications(prev =>
-      prev.includes(qualification)
-        ? prev.filter(q => q !== qualification)
-        : [...prev, qualification]
-    );
-  };
-
   const clearFilters = () => {
     setSelectedWorkTypes([]);
     setSelectedWorkSchedules([]);
     setSelectedGenders([]);
     setSelectedSmokingStatuses([]);
     setSelectedQualifications([]);
+    setPendingWorkType("");
+    setPendingWorkSchedule("");
+    setPendingQualification("");
   };
 
   const filteredWorkers = useMemo(() => {
@@ -277,89 +293,185 @@ const Workers = () => {
             )}
           </div>
 
-          {/* Gender Filter */}
-          <div className="mb-4">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Cinsiyet</p>
-            <div className="flex flex-wrap gap-2">
-              {allGenders.map(gender => (
-                <Badge
-                  key={gender}
-                  variant={selectedGenders.includes(gender) ? "default" : "outline"}
-                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
-                  onClick={() => toggleGender(gender)}
-                >
-                  {genderLabels[gender]}
-                </Badge>
-              ))}
+          {/* Row 1: Gender and Smoking Filters (Badge style) */}
+          <div className="grid md:grid-cols-2 gap-6 mb-6">
+            {/* Gender Filter */}
+            <div>
+              <Label className="text-sm font-medium text-muted-foreground mb-2 block">Cinsiyet</Label>
+              <div className="flex flex-wrap gap-2">
+                {allGenders.map(gender => (
+                  <Badge
+                    key={gender}
+                    variant={selectedGenders.includes(gender) ? "default" : "outline"}
+                    className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                    onClick={() => toggleGender(gender)}
+                  >
+                    {genderLabels[gender]}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            {/* Smoking Filter */}
+            <div>
+              <Label className="text-sm font-medium text-muted-foreground mb-2 block">Sigara Kullanımı</Label>
+              <div className="flex flex-wrap gap-2">
+                {allSmokingStatuses.map(status => (
+                  <Badge
+                    key={status}
+                    variant={selectedSmokingStatuses.includes(status) ? "default" : "outline"}
+                    className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
+                    onClick={() => toggleSmokingStatus(status)}
+                  >
+                    {smokingLabels[status]}
+                  </Badge>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Work Type Filter */}
-          <div className="mb-4">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Çalışma Şekli</p>
-            <div className="flex flex-wrap gap-2">
-              {allWorkTypes.map(workType => (
-                <Badge
-                  key={workType}
-                  variant={selectedWorkTypes.includes(workType) ? "default" : "outline"}
-                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
-                  onClick={() => toggleWorkType(workType)}
+          {/* Row 2: Work Type and Work Schedule Filters (Dropdown + Add style) */}
+          <div className="grid md:grid-cols-2 gap-6 mb-6">
+            {/* Work Type Filter */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-muted-foreground">Çalışma Şekli</Label>
+              <div className="flex gap-2">
+                <Select value={pendingWorkType} onValueChange={(v) => setPendingWorkType(v as WorkType)}>
+                  <SelectTrigger className="flex-1">
+                    <SelectValue placeholder="Çalışma şekli seçiniz" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover">
+                    {allWorkTypes.filter(type => !selectedWorkTypes.includes(type)).map((workType) => (
+                      <SelectItem key={workType} value={workType}>
+                        {workTypeLabels[workType]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleAddWorkType}
+                  disabled={!pendingWorkType}
+                  size="icon"
                 >
-                  {workTypeLabels[workType]}
-                </Badge>
-              ))}
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              {selectedWorkTypes.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedWorkTypes.map((type) => (
+                    <div
+                      key={type}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                    >
+                      <span>{workTypeLabels[type]}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveWorkType(type)}
+                        className="hover:text-destructive transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Work Schedule Filter */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-muted-foreground">Çalışma Zamanı</Label>
+              <div className="flex gap-2">
+                <Select value={pendingWorkSchedule} onValueChange={(v) => setPendingWorkSchedule(v as WorkSchedule)}>
+                  <SelectTrigger className="flex-1">
+                    <SelectValue placeholder="Çalışma zamanı seçiniz" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover">
+                    {allWorkSchedules.filter(schedule => !selectedWorkSchedules.includes(schedule)).map((schedule) => (
+                      <SelectItem key={schedule} value={schedule}>
+                        {workScheduleLabels[schedule]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleAddWorkSchedule}
+                  disabled={!pendingWorkSchedule}
+                  size="icon"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              {selectedWorkSchedules.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedWorkSchedules.map((schedule) => (
+                    <div
+                      key={schedule}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                    >
+                      <span>{workScheduleLabels[schedule]}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveWorkSchedule(schedule)}
+                        className="hover:text-destructive transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Work Schedule Filter */}
-          <div className="mb-4">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Çalışma Zamanı</p>
-            <div className="flex flex-wrap gap-2">
-              {allWorkSchedules.map(schedule => (
-                <Badge
-                  key={schedule}
-                  variant={selectedWorkSchedules.includes(schedule) ? "default" : "outline"}
-                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
-                  onClick={() => toggleWorkSchedule(schedule)}
-                >
-                  {workScheduleLabels[schedule]}
-                </Badge>
-              ))}
+          {/* Row 3: Qualifications Filter (Dropdown + Add style, full width) */}
+          <div className="space-y-3">
+            <Label className="text-sm font-medium text-muted-foreground">Nitelikler</Label>
+            <div className="flex gap-2 max-w-md">
+              <Select value={pendingQualification} onValueChange={(v) => setPendingQualification(v as Qualification)}>
+                <SelectTrigger className="flex-1">
+                  <SelectValue placeholder="Nitelik seçiniz" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover">
+                  {allQualifications.filter(q => !selectedQualifications.includes(q)).map((qualification) => (
+                    <SelectItem key={qualification} value={qualification}>
+                      {qualificationLabels[qualification]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={handleAddQualification}
+                disabled={!pendingQualification}
+                size="icon"
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
             </div>
-          </div>
-
-          {/* Smoking Filter */}
-          <div className="mb-4">
-            <p className="text-sm font-medium text-muted-foreground mb-2">Sigara Kullanımı</p>
-            <div className="flex flex-wrap gap-2">
-              {allSmokingStatuses.map(status => (
-                <Badge
-                  key={status}
-                  variant={selectedSmokingStatuses.includes(status) ? "default" : "outline"}
-                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
-                  onClick={() => toggleSmokingStatus(status)}
-                >
-                  {smokingLabels[status]}
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          {/* Qualifications Filter */}
-          <div>
-            <p className="text-sm font-medium text-muted-foreground mb-2">Nitelikler</p>
-            <div className="flex flex-wrap gap-2">
-              {allQualifications.map(qualification => (
-                <Badge
-                  key={qualification}
-                  variant={selectedQualifications.includes(qualification) ? "default" : "outline"}
-                  className="cursor-pointer hover:bg-primary/90 transition-colors px-3 py-1.5"
-                  onClick={() => toggleQualification(qualification)}
-                >
-                  {qualificationLabels[qualification]}
-                </Badge>
-              ))}
-            </div>
+            {selectedQualifications.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {selectedQualifications.map((qualification) => (
+                  <div
+                    key={qualification}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm"
+                  >
+                    <span>{qualificationLabels[qualification]}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveQualification(qualification)}
+                      className="hover:text-destructive transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Results count */}
