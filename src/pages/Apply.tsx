@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Upload, User, Loader2, Plus, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,8 @@ const Apply = () => {
   const [honeypot, setHoneypot] = useState("");
   // Math CAPTCHA for additional security
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  // KVKK consent
+  const [kvkkConsent, setKvkkConsent] = useState(false);
   const [gender, setGender] = useState<Gender | "">("");
   const [smoking, setSmoking] = useState<SmokingStatus | "">("");
   const [formData, setFormData] = useState({
@@ -266,6 +269,16 @@ const Apply = () => {
       toast({
         title: "Sigara kullanımı seçilmedi",
         description: "Lütfen sigara kullanımı durumunuzu seçiniz.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // KVKK consent validation
+    if (!kvkkConsent) {
+      toast({
+        title: "KVKK onayı gerekli",
+        description: "Başvuru yapabilmek için KVKK açık rıza metnini onaylamanız gerekmektedir.",
         variant: "destructive",
       });
       return false;
@@ -980,6 +993,28 @@ const Apply = () => {
                     onChange={(e) => setCaptchaAnswer(e.target.value)}
                     required
                   />
+                </div>
+
+                {/* KVKK Consent */}
+                <div className="flex items-start space-x-3">
+                  <Checkbox
+                    id="kvkk"
+                    checked={kvkkConsent}
+                    onCheckedChange={(checked) => setKvkkConsent(checked === true)}
+                  />
+                  <label htmlFor="kvkk" className="text-sm leading-relaxed cursor-pointer">
+                    Kişisel verilerimin 6698 sayılı{" "}
+                    <a
+                      href="/documents/kvkk-acik-riza-metni.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline hover:text-primary/80 font-medium"
+                    >
+                      KVKK
+                    </a>{" "}
+                    kapsamında işlenmesine açık rıza veriyorum.{" "}
+                    <span className="text-destructive">*</span>
+                  </label>
                 </div>
 
                 {/* Submit Button */}
