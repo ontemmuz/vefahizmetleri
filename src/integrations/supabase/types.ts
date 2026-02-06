@@ -23,6 +23,7 @@ export type Database = {
           first_name: string
           gender: Database["public"]["Enums"]["gender"]
           id: string
+          kvkk_consent: boolean
           languages: Json | null
           last_name: string
           notes: string | null
@@ -43,6 +44,7 @@ export type Database = {
           first_name: string
           gender: Database["public"]["Enums"]["gender"]
           id?: string
+          kvkk_consent?: boolean
           languages?: Json | null
           last_name: string
           notes?: string | null
@@ -63,6 +65,7 @@ export type Database = {
           first_name?: string
           gender?: Database["public"]["Enums"]["gender"]
           id?: string
+          kvkk_consent?: boolean
           languages?: Json | null
           last_name?: string
           notes?: string | null

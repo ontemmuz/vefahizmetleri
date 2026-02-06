@@ -152,7 +152,7 @@ serve(async (req) => {
       );
     }
 
-    const { first_name, last_name, phone, city, birth_date, gender, smoking, work_types, work_schedules, qualifications, photo_url, languages } = body;
+    const { first_name, last_name, phone, city, birth_date, gender, smoking, work_types, work_schedules, qualifications, photo_url, languages, kvkk_consent } = body;
 
     // Server-side validation
     const errors: string[] = [];
@@ -189,6 +189,9 @@ serve(async (req) => {
     }
     if (!validateSmoking(smoking)) {
       errors.push('Geçersiz sigara kullanımı durumu.');
+    }
+    if (kvkk_consent !== true) {
+      errors.push('KVKK açık rıza onayı gereklidir.');
     }
 
     if (errors.length > 0) {
@@ -245,6 +248,7 @@ serve(async (req) => {
       qualifications: qualifications || [],
       photo_url: photo_url || null,
       languages: languages || [],
+      kvkk_consent: true,
       status: 'pending' as const
     };
 
