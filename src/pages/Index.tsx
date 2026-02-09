@@ -7,7 +7,7 @@ const Index = () => {
     {
       icon: Shield,
       title: "Güvenilir Profiller",
-      description: "Tüm bakıcılar referans kontrolünden geçer.",
+      description: "Tüm çalışanlarımız referans kontrolünden geçer.",
     },
     {
       icon: Clock,
