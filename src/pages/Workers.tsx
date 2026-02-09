@@ -498,12 +498,12 @@ const Workers = () => {
                           </span>
                         </div>
                         </div>}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
                     {worker.detail && (
                       <Button 
                         variant="secondary" 
                         size="sm" 
-                        className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all"
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-0 opacity-100 md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all"
                         onClick={() => setSelectedWorker(worker)}
                       >
                         Detayları Görüntüle
