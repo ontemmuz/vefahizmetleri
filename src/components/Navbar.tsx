@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Globe } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.png";
@@ -14,6 +14,7 @@ declare global {
 const Navbar = () => {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const [currentLang, setCurrentLang] = useState<'tr' | 'en'>('tr');
   const translateInitialized = useRef(false);
 
   useEffect(() => {
@@ -24,11 +25,10 @@ const Navbar = () => {
         new window.google.translate.TranslateElement(
           {
             pageLanguage: 'tr',
-            includedLanguages: 'tr,en,de,fr,ar,ru,es,zh-CN,ja,ko',
-            layout: window.google.translate.TranslateElement.InlineLayout.HORIZONTAL,
+            includedLanguages: 'tr,en',
             autoDisplay: false,
           },
-          'google_translate_element'
+          'google_translate_element_hidden'
         );
         translateInitialized.current = true;
       }
@@ -40,6 +40,18 @@ const Navbar = () => {
       initTranslate();
     }
   }, []);
+
+  const toggleLanguage = () => {
+    const newLang = currentLang === 'tr' ? 'en' : 'tr';
+    setCurrentLang(newLang);
+    
+    // Trigger Google Translate
+    const select = document.querySelector('.goog-te-combo') as HTMLSelectElement;
+    if (select) {
+      select.value = newLang;
+      select.dispatchEvent(new Event('change'));
+    }
+  };
 
   const navLinks = [{
     href: "/",
@@ -60,11 +72,9 @@ const Navbar = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return <>
-    {/* Google Translate - always visible bar above navbar */}
-    <div className="fixed top-0 left-0 right-0 z-[60] bg-muted border-b border-border flex items-center justify-end px-4 py-1 min-h-[32px]">
-      <div id="google_translate_element" />
-    </div>
-    <nav className="fixed top-[32px] left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
+    {/* Hidden Google Translate element */}
+    <div id="google_translate_element_hidden" className="hidden" />
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -77,12 +87,28 @@ const Navbar = () => {
             {navLinks.map(link => <Link key={link.href} to={link.href} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${isActive(link.href) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
                 {link.label}
               </Link>)}
+            <button
+              onClick={toggleLanguage}
+              className="ml-2 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <Globe className="w-4 h-4" />
+              {currentLang === 'tr' ? 'EN' : 'TR'}
+            </button>
           </div>
 
           {/* Mobile Menu Button */}
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsOpen(!isOpen)}>
-            {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </Button>
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              onClick={toggleLanguage}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              {currentLang === 'tr' ? 'EN' : 'TR'}
+            </button>
+            <Button variant="ghost" size="icon" onClick={() => setIsOpen(!isOpen)}>
+              {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
         </div>
 
         {/* Mobile Navigation */}
