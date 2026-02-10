@@ -142,18 +142,36 @@ const Workers = () => {
   }, []);
   const fetchWorkers = async () => {
     try {
-      // Use secure RPC function that only returns safe columns (excludes phone)
+      // Query active worker profiles directly via RLS policy (excludes phone, birth_date via select)
       const {
         data,
         error
-      } = await supabase.rpc('get_active_worker_profiles');
+      } = await supabase
+        .from('applications')
+        .select('id, first_name, last_name, city, birth_date, work_types, work_schedules, photo_url, languages, gender, smoking, qualifications, created_at, detail')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
       if (error) {
         if (import.meta.env.DEV) console.error("Error fetching workers:", error);
         return;
       }
 
-      // Get signed URLs for photos via secure edge function (server-side validation)
-      const workersWithPhotos = await Promise.all((data || []).map(async worker => {
+      // Calculate age_range from birth_date and get signed URLs
+      const workersWithPhotos = await Promise.all((data || []).map(async (row) => {
+        const birthDate = new Date(row.birth_date);
+        const age = Math.floor((Date.now() - birthDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+        let age_range: string;
+        if (age < 25) age_range = '18-24';
+        else if (age < 30) age_range = '25-29';
+        else if (age < 35) age_range = '30-34';
+        else if (age < 40) age_range = '35-39';
+        else if (age < 45) age_range = '40-44';
+        else if (age < 50) age_range = '45-49';
+        else if (age < 55) age_range = '50-54';
+        else if (age < 60) age_range = '55-59';
+        else age_range = '60+';
+
+        const worker: Worker = { ...row, age_range };
         if (worker.photo_url) {
           try {
             const { data: signedData, error: signedError } = await supabase.functions.invoke('get-worker-photo', {
