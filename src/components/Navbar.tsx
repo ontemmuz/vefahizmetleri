@@ -36,7 +36,6 @@ const Navbar = () => {
 
     window.googleTranslateElementInit = initTranslate;
 
-    // If script already loaded, init immediately
     if (window.google?.translate?.TranslateElement) {
       initTranslate();
     }
@@ -60,7 +59,12 @@ const Navbar = () => {
   }];
   const isActive = (path: string) => location.pathname === path;
 
-  return <nav className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
+  return <>
+    {/* Google Translate - always visible bar above navbar */}
+    <div className="fixed top-0 left-0 right-0 z-[60] bg-muted border-b border-border flex items-center justify-end px-4 py-1 min-h-[32px]">
+      <div id="google_translate_element" />
+    </div>
+    <nav className="fixed top-[32px] left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -73,7 +77,6 @@ const Navbar = () => {
             {navLinks.map(link => <Link key={link.href} to={link.href} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${isActive(link.href) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
                 {link.label}
               </Link>)}
-            <div id="google_translate_element" className="ml-2" />
           </div>
 
           {/* Mobile Menu Button */}
@@ -87,9 +90,9 @@ const Navbar = () => {
             {navLinks.map(link => <Link key={link.href} to={link.href} onClick={() => setIsOpen(false)} className={`block px-4 py-3 rounded-lg text-sm font-medium transition-colors ${isActive(link.href) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
                 {link.label}
               </Link>)}
-            <div id="google_translate_element_mobile" className="px-4 pt-3" />
           </div>}
       </div>
-    </nav>;
+    </nav>
+  </>;
 };
 export default Navbar;
