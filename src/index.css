@@ -82,5 +82,17 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    top: 0 !important;
   }
+}
+
+/* Hide Google Translate top bar */
+.goog-te-banner-frame,
+#\:0\.container,
+.skiptranslate {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
 }
