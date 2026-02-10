@@ -100,7 +100,8 @@ const Navbar = () => {
               </Link>)}
             <button
               onClick={toggleLanguage}
-              className="ml-2 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="notranslate ml-2 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              translate="no"
             >
               <Globe className="w-4 h-4" />
               {currentLang === 'tr' ? 'EN' : 'TR'}
@@ -111,7 +112,8 @@ const Navbar = () => {
           <div className="flex items-center gap-2 md:hidden">
             <button
               onClick={toggleLanguage}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="notranslate flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              translate="no"
             >
               <Globe className="w-3.5 h-3.5" />
               {currentLang === 'tr' ? 'EN' : 'TR'}
