@@ -1,12 +1,47 @@
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.png";
+
+declare global {
+  interface Window {
+    google: any;
+    googleTranslateElementInit: () => void;
+  }
+}
 
 const Navbar = () => {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const translateInitialized = useRef(false);
+
+  useEffect(() => {
+    if (translateInitialized.current) return;
+
+    const initTranslate = () => {
+      if (window.google?.translate?.TranslateElement) {
+        new window.google.translate.TranslateElement(
+          {
+            pageLanguage: 'tr',
+            includedLanguages: 'tr,en,de,fr,ar,ru,es,zh-CN,ja,ko',
+            layout: window.google.translate.TranslateElement.InlineLayout.HORIZONTAL,
+            autoDisplay: false,
+          },
+          'google_translate_element'
+        );
+        translateInitialized.current = true;
+      }
+    };
+
+    window.googleTranslateElementInit = initTranslate;
+
+    // If script already loaded, init immediately
+    if (window.google?.translate?.TranslateElement) {
+      initTranslate();
+    }
+  }, []);
+
   const navLinks = [{
     href: "/",
     label: "Ana Sayfa"
@@ -24,6 +59,7 @@ const Navbar = () => {
     label: "İletişim"
   }];
   const isActive = (path: string) => location.pathname === path;
+
   return <nav className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
@@ -51,6 +87,7 @@ const Navbar = () => {
             {navLinks.map(link => <Link key={link.href} to={link.href} onClick={() => setIsOpen(false)} className={`block px-4 py-3 rounded-lg text-sm font-medium transition-colors ${isActive(link.href) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
                 {link.label}
               </Link>)}
+            <div id="google_translate_element_mobile" className="px-4 pt-3" />
           </div>}
       </div>
     </nav>;
