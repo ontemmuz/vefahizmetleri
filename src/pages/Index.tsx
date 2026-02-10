@@ -63,7 +63,7 @@ const Index = () => {
               description="Onaylanmış aday profillerini inceleyin ve ihtiyacınıza en uygun çalışanı hemen bulun."
               buttonText="İlanları İncele"
               to="/workers"
-              variant="secondary"
+              variant="primary"
             />
           </div>
         </div>
