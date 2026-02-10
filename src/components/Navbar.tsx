@@ -34,10 +34,21 @@ const Navbar = () => {
       }
     };
 
+    // Set callback before loading script
     window.googleTranslateElementInit = initTranslate;
 
+    // If already loaded, init directly
     if (window.google?.translate?.TranslateElement) {
       initTranslate();
+    } else {
+      // Load script dynamically to ensure callback is ready
+      const existing = document.querySelector('script[src*="translate.google.com"]');
+      if (!existing) {
+        const script = document.createElement('script');
+        script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        script.async = true;
+        document.head.appendChild(script);
+      }
     }
   }, []);
 
