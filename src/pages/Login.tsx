@@ -33,7 +33,12 @@ const Login = () => {
         title: "Giriş başarılı",
         description: "Yönetici paneline yönlendiriliyorsunuz.",
       });
-      navigate("/admin");
+      
+      // DEĞİŞİKLİK: Yönlendirmeyi 1.5 saniye bekletiyoruz
+      setTimeout(() => {
+        navigate("/admin");
+      }, 1500);
+
     } catch (error: any) {
       if (import.meta.env.DEV) {
         console.error("Login error:", error);

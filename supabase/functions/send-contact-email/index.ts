@@ -179,7 +179,7 @@ const handler = async (req: Request): Promise<Response> => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Vefa Hizmetleri <noreply@vefahizmetleri.com>",
+        from: "Vefa Hizmetleri <bilgi@vefahizmetleri.com>",
         to: ["bilgi@vefahizmetleri.com"],
         subject: emailSubject,
         html: emailHtml,

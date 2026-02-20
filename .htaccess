@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # --- BÖLÜM 1: HTTPS YÖNLENDİRMESİ ---
+  # Eğer siteye gelen istek güvenli değilse (http), zorla https yap.
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # --- BÖLÜM 2: REACT ROUTING AYARI ---
+  # Sayfa yenilendiğinde 404 hatası vermemesi için.
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-l
+  RewriteRule . /index.html [L]
+</IfModule>
