@@ -34,11 +34,11 @@ const Login = () => {
         description: "Yönetici paneline yönlendiriliyorsunuz.",
       });
       
-      // DEĞİŞİKLİK: Yönlendirmeyi 1.5 saniye bekletiyoruz
+      // DEĞİŞİKLİK: Oturumun algılanması için yönlendirmeyi bekletiyoruz
       setTimeout(() => {
         navigate("/admin");
       }, 1500);
-
+      
     } catch (error: any) {
       if (import.meta.env.DEV) {
         console.error("Login error:", error);

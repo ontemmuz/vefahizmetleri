@@ -1,5 +1,5 @@
 -- Create gender enum type
-CREATE TYPE public.gender AS ENUM ('female', 'male');
+-- CREATE TYPE public.gender AS ENUM ('female', 'male');
 
 -- Add gender column to applications table (required field)
 ALTER TABLE public.applications 

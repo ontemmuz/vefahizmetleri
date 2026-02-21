@@ -1,5 +1,5 @@
 -- Create enum for smoking status
-CREATE TYPE public.smoking_status AS ENUM ('smoker', 'non_smoker');
+-- CREATE TYPE public.smoking_status AS ENUM ('smoker', 'non_smoker');
 
 -- Add smoking column to applications table
 ALTER TABLE public.applications
