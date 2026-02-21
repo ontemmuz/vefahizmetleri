@@ -1,95 +1,122 @@
-import { Mail, Phone, MapPin, Send, Loader2 } from "lucide-react";
+import { useState, useMemo } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
+import { Send, Loader2, Phone, Mail, MapPin } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useState } from "react";
-import { contactFormSchema } from "@/lib/validation";
-import { supabase } from "@/integrations/supabase/client";
+
+// Captcha sayı-kelime çevirisi
+const numberWords: Record<number, string> = {
+  0: "Sıfır",
+  1: "Bir",
+  2: "İki",
+  3: "Üç",
+  4: "Dört",
+  5: "Beş",
+  6: "Altı",
+  7: "Yedi",
+  8: "Sekiz",
+  9: "Dokuz",
+};
+
+const contactFormSchema = z.object({
+  name: z.string().min(1, "İsim gereklidir").max(100, "İsim çok uzun"),
+  email: z
+    .string()
+    .email("Geçerli bir e-posta adresi giriniz")
+    .max(255)
+    .optional()
+    .or(z.literal("")),
+  phone: z
+    .string()
+    .max(20, "Telefon numarası çok uzun")
+    .optional()
+    .or(z.literal("")),
+  subject: z
+    .string()
+    .max(200, "Konu çok uzun")
+    .optional()
+    .or(z.literal("")),
+  message: z
+    .string()
+    .min(1, "Mesaj gereklidir")
+    .max(2000, "Mesaj çok uzun (maks. 2000 karakter)"),
+});
+
+type ContactFormValues = z.infer<typeof contactFormSchema>;
+
 const Contact = () => {
-  const { toast } = useToast();
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-  });
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [honeypot, setHoneypot] = useState(""); // Hidden honeypot field to catch bots
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const [captchaInput, setCaptchaInput] = useState("");
 
-  const validateCaptcha = (answer: string): boolean => {
-    const normalizedAnswer = answer.trim().toLowerCase();
-    return normalizedAnswer === "7" || normalizedAnswer === "yedi";
-  };
+  // Rastgele captcha oluştur
+  const captcha = useMemo(() => {
+    const a = Math.floor(Math.random() * 10);
+    const b = Math.floor(Math.random() * 10);
+    return { a, b, answer: a + b, text: `${numberWords[a]} + ${b} = ?` };
+  }, []);
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+  const form = useForm<ContactFormValues>({
+    resolver: zodResolver(contactFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      subject: "",
+      message: "",
+    },
+  });
 
-    // Use zod schema for validation
-    const result = contactFormSchema.safeParse(formData);
-    
-    if (!result.success) {
-      result.error.errors.forEach((err) => {
-        const field = err.path[0] as string;
-        newErrors[field] = err.message;
-      });
-    }
-
-    if (!validateCaptcha(captchaAnswer)) {
-      newErrors.captcha = "İletişim formunu göndermek için işlemin sonucunu doğru giriniz!";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateForm()) {
+  const onSubmit = async (values: ContactFormValues) => {
+    // Captcha kontrolü
+    if (parseInt(captchaInput) !== captcha.answer) {
       toast({
         title: "Hata",
-        description: "Lütfen zorunlu alanları doldurun.",
+        description: "Güvenlik sorusunu doğru cevaplayınız.",
         variant: "destructive",
       });
       return;
     }
 
     setIsSubmitting(true);
-
     try {
-      const { data, error } = await supabase.functions.invoke("send-contact-email", {
-        body: { ...formData, captchaAnswer, website: honeypot },
+      const { error } = await supabase.from("contact_messages").insert({
+        name: values.name,
+        email: values.email || null,
+        phone: values.phone || null,
+        subject: values.subject || null,
+        message: values.message,
       });
 
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      if (!data?.success) {
-        throw new Error(data?.error || "E-posta gönderilemedi");
-      }
+      if (error) throw error;
 
       toast({
-        title: "Mesajınız gönderildi!",
+        title: "Mesajınız gönderildi",
         description: "En kısa sürede size dönüş yapacağız.",
       });
-      setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-      setCaptchaAnswer("");
-      setHoneypot("");
-      setErrors({});
-    } catch (error) {
-      if (import.meta.env.DEV) console.error("Contact form error:", error);
+
+      form.reset();
+      setCaptchaInput("");
+    } catch (error: any) {
+      console.error("Mesaj gönderme hatası:", error);
       toast({
         title: "Hata",
-        description: error instanceof Error ? error.message : "Mesaj gönderilemedi. Lütfen tekrar deneyin.",
+        description: "Mesajınız gönderilemedi. Lütfen tekrar deneyiniz.",
         variant: "destructive",
       });
     } finally {
@@ -97,179 +124,210 @@ const Contact = () => {
     }
   };
 
-  const contactInfo = [
-    {
-      icon: Phone,
-      title: "Telefon",
-      value: "0 533 543 32 11",
-      description: "Pazartesi - Cuma, 09:00 - 18:00",
-    },
-    {
-      icon: Mail,
-      title: "E-posta",
-      value: "bilgi@vefahizmetleri.com",
-      description: "7/24 destek",
-    },
-    {
-      icon: MapPin,
-      title: "Adres",
-      value: "604/1 Sokak. No:21 41650 Gölcük / Kocaeli",
-      description: "Merkez ofisimiz",
-    },
-  ];
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       <div className="container mx-auto px-4 pt-28 pb-16">
-        {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+        {/* Başlık */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold italic text-foreground mb-3">
             İletişim
           </h1>
-          <p className="text-muted-foreground text-lg">
+          <p className="text-muted-foreground">
             Sorularınız veya önerileriniz için bizimle iletişime geçebilirsiniz.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {/* Contact Info */}
-          <div className="space-y-4">
-            {contactInfo.map((info, index) => (
-              <Card key={index} className="border-0" style={{ boxShadow: "var(--card-shadow)" }}>
-                <CardContent className="flex items-start gap-4 p-5">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <info.icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-1">{info.title}</h3>
-                    <p className="text-sm text-foreground">{info.value}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{info.description}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+        {/* DÜZENLENEN KISIM: Grid yapısı max-w-6xl ve lg:grid-cols-3 olarak güncellendi */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          
+          {/* Sol Panel - İletişim Bilgileri (lg:col-span-1 eklendi) */}
+          <div className="space-y-6 lg:col-span-1">
+            <div className="flex items-start gap-4 p-5 rounded-xl border border-border bg-card">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <Phone className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">Telefon</h3>
+                <p className="text-foreground">0 533 543 32 11</p>
+                <p className="text-sm text-muted-foreground">
+                  Pazartesi - Cuma, 09:00 - 18:00
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-5 rounded-xl border border-border bg-card">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <Mail className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">E-posta</h3>
+                <p className="text-foreground">bilgi@vefahizmetleri.com</p>
+                <p className="text-sm text-muted-foreground">7/24 destek</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-5 rounded-xl border border-border bg-card">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <MapPin className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">Adres</h3>
+                <p className="text-foreground">
+                  604/1 Sokak. No:21 41650 Gölcük / Kocaeli
+                </p>
+                <p className="text-sm text-muted-foreground">Merkez ofisimiz</p>
+              </div>
+            </div>
           </div>
 
-          {/* Contact Form */}
-          <Card className="lg:col-span-2 border-0 shadow-xl">
-            <CardHeader>
-              <CardTitle>Bize Ulaşın</CardTitle>
-              <CardDescription>
-                Formu doldurun, en kısa sürede size dönüş yapalım.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {/* Honeypot field - hidden from users, catches bots */}
-                <div className="absolute -left-[9999px]" aria-hidden="true">
-                  <label htmlFor="website">Website</label>
-                  <input
-                    type="text"
-                    id="website"
-                    name="website"
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                    tabIndex={-1}
-                    autoComplete="off"
-                  />
-                </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">
-                      Adınız Soyadınız <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="name"
-                      placeholder="Adınız Soyadınız"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className={errors.name ? "border-destructive" : ""}
-                    />
-                    {errors.name && (
-                      <p className="text-xs text-destructive">{errors.name}</p>
+          {/* Sağ Panel - İletişim Formu (lg:col-span-2 eklendi) */}
+          <div className="rounded-xl border border-border bg-card p-6 lg:p-8 lg:col-span-2">
+            <h2 className="text-2xl font-bold text-foreground mb-2">
+              Bize Ulaşın
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              Formu doldurun, en kısa sürede size dönüş yapalım.
+            </p>
+
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-5"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Adınız Soyadınız{" "}
+                          <span className="text-destructive">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input placeholder="Adınız Soyadınız" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">E-posta</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="ornek@email.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Telefon Numarası</Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="05XX XXX XX XX"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subject">Konu</Label>
-                    <Input
-                      id="subject"
-                      placeholder="Mesajınızın konusu"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="message">
-                    Mesajınız <span className="text-destructive">*</span>
-                  </Label>
-                  <Textarea
-                    id="message"
-                    placeholder="Mesajınızı buraya yazın..."
-                    rows={5}
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className={errors.message ? "border-destructive" : ""}
                   />
-                  {errors.message && (
-                    <p className="text-xs text-destructive">{errors.message}</p>
-                  )}
+
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>E-posta</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="email"
+                            placeholder="ornek@email.com"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
-                {/* Math Captcha */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Telefon Numarası</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="tel"
+                            placeholder="05XX XXX XX XX"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="subject"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Konu</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Mesajınızın konusu"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="message"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Mesajınız{" "}
+                        <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Mesajınızı buraya yazın..."
+                          className="min-h-[120px]"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Captcha */}
                 <div className="space-y-2">
-                  <Label htmlFor="captcha">
-                    Üç + 4 = ? <span className="text-destructive">*</span>
-                  </Label>
+                  <FormLabel>
+                    {captcha.text}{" "}
+                    <span className="text-destructive">*</span>
+                  </FormLabel>
                   <Input
-                    id="captcha"
+                    type="text"
                     placeholder="Cevabınızı yazın"
-                    value={captchaAnswer}
-                    onChange={(e) => setCaptchaAnswer(e.target.value)}
-                    className={errors.captcha ? "border-destructive" : ""}
+                    value={captchaInput}
+                    onChange={(e) => setCaptchaInput(e.target.value)}
                   />
-                  {errors.captcha && (
-                    <p className="text-xs text-destructive">{errors.captcha}</p>
-                  )}
                 </div>
 
-                <Button type="submit" size="lg" className="w-full md:w-auto" disabled={isSubmitting}>
+                <Button
+                  type="submit"
+                  className="gap-2"
+                  disabled={isSubmitting}
+                >
                   {isSubmitting ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Gönderiliyor...
+                    </>
                   ) : (
-                    <Send className="w-4 h-4 mr-2" />
+                    <>
+                      <Send className="h-4 w-4" />
+                      Mesaj Gönder
+                    </>
                   )}
-                  {isSubmitting ? "Gönderiliyor..." : "Mesaj Gönder"}
                 </Button>
               </form>
-            </CardContent>
-          </Card>
+            </Form>
+          </div>
         </div>
       </div>
+
       <Footer />
     </div>
   );
